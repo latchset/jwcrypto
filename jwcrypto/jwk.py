@@ -1520,7 +1520,11 @@ class JWKSet(dict):
                 if k == 'keys':
                     for jwk in v:
                         try:
-                            self['keys'].add(JWK(**jwk))
+                            # import, never generate: JWK(**jwk) would
+                            # honour the deprecated 'generate' parameter
+                            key = JWK()
+                            key.import_key(**jwk)
+                            self['keys'].add(key)
                         except InvalidJWKType:
                             pass
                 else:

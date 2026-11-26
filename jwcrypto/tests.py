@@ -4,6 +4,7 @@ from __future__ import unicode_literals
 
 import copy
 import unittest
+from unittest import mock
 
 from cryptography.hazmat.backends import default_backend
 from cryptography.hazmat.primitives.asymmetric import ec
@@ -654,6 +655,26 @@ class TestJWK(unittest.TestCase):
         imported = list(ks['keys'])[0]
         self.assertEqual(imported['kty'], 'EC')
         self.assertEqual(imported['kid'], ec_key['kid'])
+
+    def test_import_keyset_does_not_generate_keys(self):
+        # A key set usually comes from someone else (jwks_uri, client
+        # registration). A 'generate' member must not make the importer
+        # create a new key of the document's chosen type and size.
+        keyset = '{"keys": [{"generate": "oct", "size": 256}, ' \
+                 '{"generate": "RSA", "size": 2048}]}'
+        with mock.patch.object(jwk.JWK, 'generate_key') as generate_key:
+            ks = jwk.JWKSet.from_json(keyset)
+        generate_key.assert_not_called()
+        self.assertEqual(len(ks['keys']), 0)
+
+        # Real key values next to 'generate' are imported as given.
+        ec_key = dict(PublicKeys['keys'][0], generate='oct')
+        ks = jwk.JWKSet.from_json(json_encode({'keys': [ec_key]}))
+        self.assertEqual(len(ks['keys']), 1)
+        imported = list(ks['keys'])[0]
+        self.assertEqual(imported['kty'], 'EC')
+        self.assertEqual(imported['x'], ec_key['x'])
+        self.assertFalse(imported.has_private)
 
     def test_thumbprint(self):
         for i in range(0, len(PublicKeys['keys'])):
@@ -1703,6 +1724,24 @@ class TestJWE(unittest.TestCase):
         e = jwe.JWE()
         e.deserialize(restored, key)
         self.assertEqual(e.payload, payload)
+
+    def test_ecdh_epk_does_not_generate_keys(self):
+        # The 'epk' header comes from the token sender: a 'generate'
+        # member must not make the recipient create a new key of the
+        # sender's chosen type and size while decrypting.
+        key = jwk.JWK.generate(kty='EC', crv='P-256')
+        for epk in ({'generate': 'oct', 'size': 256},
+                    {'generate': 'RSA', 'size': 2048},
+                    {'generate': 'EC', 'crv': 'P-256'}):
+            header = {'alg': 'ECDH-ES', 'enc': 'A256GCM', 'epk': epk}
+            token = '.'.join([base64url_encode(json_encode(header)), '',
+                              base64url_encode(b'\x00' * 12),
+                              base64url_encode(b'x'),
+                              base64url_encode(b'\x00' * 16)])
+            with mock.patch.object(jwk.JWK, 'generate_key') as generate_key:
+                with self.assertRaises(jwe.InvalidJWEData):
+                    jwe.JWE().deserialize(token, key)
+            generate_key.assert_not_called()
 
     def test_decrypt_keyset(self):
         ks = jwk.JWKSet()

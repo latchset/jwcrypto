@@ -866,7 +866,10 @@ class _EcdhEs(_RawKeyMgmt, JWAAlgorithm):
         else:
             alg = headers['alg']
 
-        epk = JWK(**headers['epk'])
+        # 'epk' comes from the token sender: import it, never pass it to
+        # JWK(), which honours the deprecated 'generate' parameter.
+        epk = JWK()
+        epk.import_key(**headers['epk'])
         dk = self._derive(key.get_op_key('unwrapKey'),
                           epk.get_op_key('wrapKey'),
                           alg, dk_size, headers)
