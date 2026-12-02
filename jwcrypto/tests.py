@@ -1349,6 +1349,42 @@ class TestJWS(unittest.TestCase):
         with self.assertRaises(JWKeyNotFound):
             s3.deserialize(serialized, ks_swapped)
 
+    def test_max_signatures(self):
+        key = jwk.JWK.generate(kty='oct', size=256)
+        tok = json_encode({
+            "payload": base64url_encode(b'test'),
+            "signatures": [{"signature": ""}] * (
+                jws.default_max_signatures + 1),
+        })
+        check = jws.JWS()
+        check.deserialize(tok)
+        with self.assertRaisesRegex(jws.InvalidJWSSignature,
+                                    'Too many signatures'):
+            check.verify(key)
+
+        # Exactly the default limit verifies successfully.
+        payload = b'at-limit'
+        s = jws.JWS(payload=payload)
+        for i in range(jws.default_max_signatures):
+            s.add_signature(key, protected={'alg': 'HS256', 'kid': str(i)})
+        check2 = jws.JWS()
+        check2.deserialize(s.serialize())
+        check2.verify(key)
+        self.assertTrue(check2.is_valid)
+        self.assertEqual(check2.payload, payload)
+
+        # Overriding the module default allows more signatures.
+        old = jws.default_max_signatures
+        try:
+            jws.default_max_signatures = 11
+            check3 = jws.JWS()
+            check3.deserialize(tok)
+            with self.assertRaises(jws.InvalidJWSSignature) as ctx3:
+                check3.verify(key)
+            self.assertNotIn('Too many signatures', str(ctx3.exception))
+        finally:
+            jws.default_max_signatures = old
+
     def test_wycheproof_tcId_374(self):
         # Wycheproof testvectors_v1/json_web_signature_test.json, tcId 374
         compact = (
