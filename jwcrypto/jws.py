@@ -47,6 +47,9 @@ default_allowed_algs = [
 if _MLDSA_AVAILABLE:
     default_allowed_algs.extend(['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'])
 
+# Limit the number of signatures checked in one verify() call.
+default_max_signatures = 10
+
 
 class InvalidJWSSignature(JWException):
     """Invalid JWS Signature.
@@ -353,6 +356,9 @@ class JWS:
                 self.verifylog.append('Failed: [%s]' % repr(e))
 
         elif 'signatures' in obj:
+            if len(obj['signatures']) > default_max_signatures:
+                raise InvalidJWSSignature(
+                    'Too many signatures (%d)' % len(obj['signatures']))
             payload = self._get_obj_payload(obj, detached_payload)
             for o in obj['signatures']:
                 try:
