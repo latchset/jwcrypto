@@ -430,53 +430,48 @@ class JWT:
         self._add_time_claim('iat', claims, now)
         self._add_jti_claim(claims)
 
-    def _check_string_claim(self, name, claims):
-        if name not in claims or claims[name] is None:
-            return
-        if not isinstance(claims[name], str):
+    def _check_string_claim(self, name, value):
+        if not isinstance(value, str):
             raise JWTInvalidClaimFormat(
                 "Claim %s is not a StringOrURI type" % (name, ))
 
-    def _check_array_or_string_claim(self, name, claims):
-        if name not in claims or claims[name] is None:
-            return
-        if isinstance(claims[name], list):
-            if any(not isinstance(claim, str) for claim in claims[name]):
+    def _check_array_or_string_claim(self, name, value):
+        if isinstance(value, list):
+            if any(not isinstance(claim, str) for claim in value):
                 raise JWTInvalidClaimFormat(
                     "Claim %s contains non StringOrURI types" % (name, ))
-        elif not isinstance(claims[name], str):
+        elif not isinstance(value, str):
             raise JWTInvalidClaimFormat(
                 "Claim %s is not a StringOrURI type" % (name, ))
 
-    def _check_integer_claim(self, name, claims):
-        if name not in claims or claims[name] is None:
-            return
-        if isinstance(claims[name], bool):
+    def _check_integer_claim(self, name, value):
+        if isinstance(value, bool):
             raise JWTInvalidClaimFormat(
                 "Claim %s is not an integer" % (name, ))
-        if not isinstance(claims[name], int):
+        if not isinstance(value, int):
             raise JWTInvalidClaimFormat(
                 "Claim %s is not an integer" % (name, ))
 
-    def _check_exp(self, claim, limit, leeway):
-        if claim < limit - leeway:
+    def _check_exp(self, value, limit, leeway):
+        if value < limit - leeway:
             raise JWTExpired('Expired at %d, time: %d(leeway: %d)' % (
-                             claim, limit, leeway))
+                             value, limit, leeway))
 
-    def _check_nbf(self, claim, limit, leeway):
-        if claim > limit + leeway:
+    def _check_nbf(self, value, limit, leeway):
+        if value > limit + leeway:
             raise JWTNotYetValid('Valid from %d, time: %d(leeway: %d)' % (
-                                 claim, limit, leeway))
+                                 value, limit, leeway))
 
     def _check_default_claims(self, claims):
-        self._check_string_claim('iss', claims)
-        self._check_string_claim('sub', claims)
-        self._check_array_or_string_claim('aud', claims)
-        self._check_integer_claim('exp', claims)
-        self._check_integer_claim('nbf', claims)
-        self._check_integer_claim('iat', claims)
-        self._check_string_claim('jti', claims)
-        self._check_string_claim('typ', claims)
+        for name, val in claims.items():
+            if name in ['iss', 'sub', 'scope', 'jti', 'typ']:
+                self._check_string_claim(name, val)
+            elif name in ['exp', 'nbf', 'iat']:
+                self._check_integer_claim(name, val)
+            elif name == 'aud':
+                self._check_array_or_string_claim('aud', val)
+            else:
+                continue
 
         if self._check_claims is None:
             if 'exp' in claims:
@@ -485,15 +480,17 @@ class JWT:
                 self._check_nbf(claims['nbf'], time.time(), self._leeway)
 
     def _check_check_claims(self, check_claims):
-        self._check_string_claim('iss', check_claims)
-        self._check_string_claim('sub', check_claims)
-        self._check_array_or_string_claim('aud', check_claims)
-        self._check_string_claim('scope', check_claims)
-        self._check_integer_claim('exp', check_claims)
-        self._check_integer_claim('nbf', check_claims)
-        self._check_integer_claim('iat', check_claims)
-        self._check_string_claim('jti', check_claims)
-        self._check_string_claim('typ', check_claims)
+        for name, val in check_claims.items():
+            if val is None:
+                continue
+            elif name in ['iss', 'sub', 'scope', 'jti', 'typ']:
+                self._check_string_claim(name, val)
+            elif name in ['exp', 'nbf', 'iat']:
+                self._check_integer_claim(name, val)
+            elif name == 'aud':
+                self._check_array_or_string_claim('aud', val)
+            else:
+                continue
 
     def _check_provided_claims(self, payload):
         try:
@@ -514,11 +511,6 @@ class JWT:
         # check_claims can be set to False to skip any check
         if self._check_claims is False:
             return json_encode(claims)
-
-        for k, v in claims.items():
-            if v is None:
-                raise JWTInvalidClaimFormat(
-                    "Invalid Claim format for %s" % (k, ))
 
         self._check_default_claims(claims)
 
