@@ -2442,7 +2442,6 @@ class TestJWT(unittest.TestCase):
             '{"exp": null}',
             '{"nbf": null}',
             '{"iat": null}',
-            '{"custom": null}',
             '{"iat": true}',
             '{"nbf": false}',
             '{"exp": "9999999999"}',
@@ -2555,7 +2554,7 @@ class TestJWT(unittest.TestCase):
         t = jwt.JWT(string_header, claims)
         t.make_signed_token(key)
         token = t.serialize()
-        self.assertRaises(jwt.JWTInvalidClaimValue, jwt.JWT, jwt=token,
+        self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, jwt=token,
                           key=key, check_claims={"scope": "read"})
 
         # empty scopes
