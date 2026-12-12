@@ -2079,7 +2079,7 @@ class TestMMA(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         import os
-        cls.enableMMA = os.environ.get('JWCRYPTO_TESTS_ENABLE_MMA', False)
+        cls.enableMMA = os.environ.get('JWCRYPTO_TESTS_ENABLE_MMA') or False
         cls.iterations = 500
         cls.sub_iterations = 100
 
