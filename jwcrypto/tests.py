@@ -2681,6 +2681,49 @@ class ConformanceTests(unittest.TestCase):
         self.assertEqual(
             json_decode(check.objects['header'])['kid'], key.thumbprint())
 
+    def test_jws_jose_header_not_an_object(self):
+        key = jwk.JWK(kty='oct', k=base64url_encode(b'A' * 64))
+        sign = jws.JWS(payload='message')
+        sign.add_signature(key, protected={'alg': 'HS512'})
+        token = json_decode(sign.serialize())
+        for bad in ('HS512', 5, [1], True):
+            token['header'] = bad
+            check = jws.JWS()
+            check.deserialize(json_encode(token))
+            self.assertRaises(jws.InvalidJWSObject,
+                              getattr, check, 'jose_header')
+            sigs = {'signatures': [{'protected': token['protected'],
+                                    'header': bad,
+                                    'signature': token['signature']}],
+                    'payload': token['payload']}
+            check = jws.JWS()
+            check.deserialize(json_encode(sigs))
+            self.assertRaises(jws.InvalidJWSObject,
+                              getattr, check, 'jose_header')
+
+    def test_jwe_jose_header_not_an_object(self):
+        key = jwk.JWK(kty='oct', k=base64url_encode(b'A' * 32))
+        enc = jwe.JWE(plaintext='message',
+                      protected={"alg": "A256KW", "enc": "A256CBC-HS512"})
+        enc.add_recipient(key)
+        token = json_decode(enc.serialize())
+        for member in ('header', 'unprotected'):
+            for bad in ('A256KW', 5, [1], True):
+                bad_token = dict(token)
+                bad_token[member] = bad
+                check = jwe.JWE()
+                check.deserialize(json_encode(bad_token))
+                self.assertRaises(jwe.InvalidJWEData,
+                                  getattr, check, 'jose_header')
+        # a protected header that is valid JSON, but not an object
+        for bad in (b'[1]', b'"A256KW"', b'5'):
+            bad_token = dict(token)
+            bad_token['protected'] = base64url_encode(bad)
+            check = jwe.JWE()
+            check.deserialize(json_encode(bad_token))
+            self.assertRaises(jwe.InvalidJWEData,
+                              getattr, check, 'jose_header')
+
     def test_jwe_default_recipient(self):
         key = jwk.JWK(kty='oct', k=base64url_encode(b'A' * (128 // 8)))
         enc = jwe.JWE(plaintext='plain',
@@ -3222,6 +3265,15 @@ class TestCommonHeaderFunctions(unittest.TestCase):
             {'must': JWSEHeaderParameter('Must', True, True, None)})
         with self.assertRaises(InvalidJWSEHeader):
             merge_headers(None, {'must': 'val'}, registry=reg)
+
+    def test_merge_headers_not_an_object(self):
+        for bad in ('alg', 5, [1], True):
+            with self.assertRaises(InvalidJWSEHeader):
+                merge_headers(bad)
+            with self.assertRaises(InvalidJWSEHeader):
+                merge_headers({'alg': 'A128KW'}, bad)
+            with self.assertRaises(InvalidJWSEHeader):
+                merge_headers({'alg': 'A128KW'}, {'kid': 'k1'}, bad)
 
     def test_check_crit(self):
         reg = JWSEHeaderRegistry(
