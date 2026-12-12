@@ -254,11 +254,15 @@ def merge_headers(protected, *unprotected, registry=None):
         header contains a parameter that must be protected.
     :return: A dictionary with the merged headers.
     """
+    if protected is not None and not isinstance(protected, dict):
+        raise InvalidJWSEHeader('Protected header must be a JSON object')
     merged = dict(protected) if protected is not None else {}
 
     for uh in unprotected:
         if uh is None:
             continue
+        if not isinstance(uh, dict):
+            raise InvalidJWSEHeader('Unprotected header must be a JSON object')
         for h in list(uh.keys()):
             if registry and h in registry and registry[h].mustprotect:
                 raise InvalidJWSEHeader('"%s" must be protected' % h)
