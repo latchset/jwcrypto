@@ -696,6 +696,18 @@ class TestJWK(unittest.TestCase):
         pubc = jwk.JWK.from_pem(PublicCert)
         self.assertEqual(pubc['kid'], PublicCertThumbprint)
 
+    def test_import_from_pyca_kid(self):
+        pubk = jwk.JWK.from_pem(RSAPublicPEM)
+        pyca_key = pubk.get_op_key('verify')
+
+        default = jwk.JWK()
+        default.import_from_pyca(pyca_key)
+        self.assertEqual(default['kid'], default.thumbprint())
+
+        custom = jwk.JWK()
+        custom.import_from_pyca(pyca_key, kid='custom-kid')
+        self.assertEqual(custom['kid'], 'custom-kid')
+
     def test_import_ec_from_pem(self):
         pub_ec = jwk.JWK.from_pem(ECPublicPEM)
         self.assertEqual(pub_ec.export_to_pem(), ECPublicPEM)
