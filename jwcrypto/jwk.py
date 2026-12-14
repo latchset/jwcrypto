@@ -1109,7 +1109,7 @@ class JWK(dict):
         else:
             raise NotImplementedError
 
-    def import_from_pyca(self, key):
+    def import_from_pyca(self, key, kid=None):
         if isinstance(key, rsa.RSAPrivateKey):
             self._import_pyca_pri_rsa(key)
         elif isinstance(key, rsa.RSAPublicKey):
@@ -1138,7 +1138,9 @@ class JWK(dict):
             self._import_pyca_pub_akp(key, alg)
         else:
             raise InvalidJWKValue('Unknown key object %r' % key)
-        self.__setitem__('kid', self.thumbprint())
+        if kid is None:
+            kid = self.thumbprint()
+        self.__setitem__('kid', kid)
 
     def import_from_pem(self, data, password=None, kid=None):
         """Imports a key from data loaded from a PEM file.
@@ -1148,6 +1150,7 @@ class JWK(dict):
 
         :param data(bytes): The data contained in a PEM file.
         :param password(bytes): An optional password to unwrap the key.
+        :param kid(str): An optional key ID. Defaults to the thumbprint.
         """
 
         try:
@@ -1170,9 +1173,7 @@ class JWK(dict):
                     # pylint: disable=raise-missing-from
                     raise e
 
-        self.import_from_pyca(key)
-        if kid is not None:
-            self.__setitem__('kid', kid)
+        self.import_from_pyca(key, kid=kid)
 
     def export_to_pem(self, private_key=False, password=False):
         """Exports keys to a data buffer suitable to be stored as a PEM file.
@@ -1225,6 +1226,7 @@ class JWK(dict):
 
         :param data(bytes): The data contained in a PEM file.
         :param password(bytes): An optional password to unwrap the key.
+        :param kid(str): An optional key ID. Defaults to the thumbprint.
 
         :return: A JWK object.
         :rtype: JWK
