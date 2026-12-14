@@ -299,6 +299,24 @@ class InvalidJWKType(JWException):
             self.value, list(JWKTypesRegistry.keys()))
 
 
+class InvalidJWKAKPType(InvalidJWKType):
+    """Invalid JWK AKP Type Exception.
+
+    This exception is raised when an invalid or unknown algorithm
+    for the AKP key type is used.
+    """
+
+    def __str__(self):
+        return ('Unknown "alg" for AKP key type: "%s". '
+                'Known values: %s' % (
+                    self.value, list(_AKP_ALG_TABLE.keys())))
+
+
+InvalidJWKAKPAlgorithm = InvalidJWKAKPType
+InvalidAKPAlgorithm = InvalidJWKAKPType
+InvalidJWKAlgType = InvalidJWKAKPType
+
+
 class InvalidJWKUsage(JWException):
     """Invalid JWK usage Exception.
 
@@ -719,9 +737,7 @@ class JWK(dict):
                 raise InvalidJWKValue(
                     '"alg" is required for AKP key type')
             if alg not in _AKP_ALG_TABLE:
-                raise InvalidJWKValue(
-                    'Invalid "alg" for AKP key type: "%s". '
-                    'Valid values: %s' % (alg, list(_AKP_ALG_TABLE.keys())))
+                raise InvalidJWKAKPType(alg)
 
         # Unknown key parameters are allowed
         for name in names:

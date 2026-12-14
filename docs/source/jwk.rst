@@ -25,6 +25,10 @@ Exceptions
    :members:
    :show-inheritance:
 
+.. autoclass:: jwcrypto.jwk.InvalidJWKAKPType
+   :members:
+   :show-inheritance:
+
 .. autoclass:: jwcrypto.jwk.InvalidJWKValue
    :members:
    :show-inheritance:
