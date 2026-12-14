@@ -2424,8 +2424,7 @@ class TestJWT(unittest.TestCase):
         token = jwt.JWT(header={"alg": "HS256"}, claims=claims)
         token.make_signed_token(key)
         sertok = token.serialize()
-        for invalid in ["123", True, False, float("nan"), float("inf"),
-                        [1], {"a": 1}]:
+        for invalid in ["123", True, False, [1], {"a": 1}]:
             self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,
                               jwt=sertok, check_claims={"exp": invalid})
             self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,

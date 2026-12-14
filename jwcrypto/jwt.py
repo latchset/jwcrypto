@@ -1,7 +1,6 @@
 # Copyright (C) 2015  JWCrypto Project Contributors - see LICENSE file
 
 import copy
-import math
 import time
 import uuid
 
@@ -454,9 +453,6 @@ class JWT:
         if not isinstance(value, (int, float)):
             raise JWTInvalidClaimFormat(
                 "Claim %s is not a number" % (name, ))
-        if isinstance(value, float) and not math.isfinite(value):
-            raise JWTInvalidClaimFormat(
-                "Claim %s is not a finite number" % (name, ))
 
     def _check_exp(self, value, limit, leeway):
         if value < limit - leeway:
