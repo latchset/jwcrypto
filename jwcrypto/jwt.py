@@ -1,6 +1,7 @@
 # Copyright (C) 2015  JWCrypto Project Contributors - see LICENSE file
 
 import copy
+import math
 import time
 import uuid
 
@@ -445,12 +446,17 @@ class JWT:
                 "Claim %s is not a StringOrURI type" % (name, ))
 
     def _check_integer_claim(self, name, value):
+        # RFC 7519 section 2 (NumericDate): a JSON numeric value, and
+        # non-integer values can be represented.
         if isinstance(value, bool):
             raise JWTInvalidClaimFormat(
-                "Claim %s is not an integer" % (name, ))
-        if not isinstance(value, int):
+                "Claim %s is not a number" % (name, ))
+        if not isinstance(value, (int, float)):
             raise JWTInvalidClaimFormat(
-                "Claim %s is not an integer" % (name, ))
+                "Claim %s is not a number" % (name, ))
+        if isinstance(value, float) and not math.isfinite(value):
+            raise JWTInvalidClaimFormat(
+                "Claim %s is not a finite number" % (name, ))
 
     def _check_exp(self, value, limit, leeway):
         if value < limit - leeway:
