@@ -487,8 +487,26 @@ class TestMLDSA(unittest.TestCase):
             jwk.JWK(kty='AKP', pub='AAAA')
 
     def test_import_AKP_invalid_alg(self):
-        with self.assertRaises(jwk.InvalidJWKValue):
+        with self.assertRaises(jwk.InvalidJWKAKPType) as ctx:
             jwk.JWK(kty='AKP', alg='INVALID', pub='AAAA')
+        self.assertEqual(
+            str(ctx.exception),
+            'Unknown "alg" for AKP key type: "INVALID". '
+            "Known values: ['ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87']")
+
+        # Verify it can still be caught as InvalidJWKType
+        with self.assertRaises(jwk.InvalidJWKType):
+            jwk.JWK(kty='AKP', alg='INVALID', pub='AAAA')
+
+    def test_import_keyset_with_invalid_AKP_alg(self):
+        keyset_json = json_encode({
+            'keys': [
+                {'kty': 'AKP', 'alg': 'INVALID', 'pub': 'AAAA'},
+                {'kty': 'oct', 'k': base64url_encode(b'0123456789012345')}
+            ]
+        })
+        ks = jwk.JWKSet.from_json(keyset_json)
+        self.assertEqual(len(ks['keys']), 1)
 
     def test_create_pubKeys_mldsa(self):
         for alg in ('ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'):
