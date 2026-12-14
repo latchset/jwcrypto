@@ -2429,19 +2429,64 @@ class TestJWT(unittest.TestCase):
         check_claim = {"aud": ["www.example.com", "123"]}
         jwt.JWT(key=key, jwt=sertok, check_claims=check_claim)
 
-    def test_claim_integer_format(self):
+    def test_claim_numeric_format(self):
         claims = {"exp": 1300819380}
         key = jwk.JWK(generate='oct', size=256)
         token = jwt.JWT(header={"alg": "HS256"}, claims=claims)
         token.make_signed_token(key)
         sertok = token.serialize()
-        for invalid in ["123", True, False, 12.34, [1], {"a": 1}]:
+        for invalid in ["123", True, False, [1], {"a": 1}]:
             self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,
                               jwt=sertok, check_claims={"exp": invalid})
             self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,
                               jwt=sertok, check_claims={"nbf": invalid})
             self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,
                               jwt=sertok, check_claims={"iat": invalid})
+        for valid in [1300819380, 1300819380.0, 1300819370.5, -float('inf')]:
+            jwt.JWT(key=key, jwt=sertok, check_claims={"exp": valid})
+        self.assertRaises(jwt.JWTExpired, jwt.JWT, key=key,
+                          jwt=sertok, check_claims={"exp": float('inf')})
+
+    def test_claim_float_payload(self):
+        claims = {
+            "exp": 1300819380.5,
+            "nbf": 1300819300.25,
+            "iat": 1300819300.25,
+        }
+        key = jwk.JWK(generate='oct', size=256)
+        token = jwt.JWT(header={"alg": "HS256"}, claims=claims)
+        token.make_signed_token(key)
+        sertok = token.serialize()
+        t = jwt.JWT(key=key, jwt=sertok, check_claims={
+            "exp": 1300819380.5,
+            "nbf": 1300819300.25,
+            "iat": 1300819300.25,
+        })
+        decoded = json_decode(t.claims)
+        self.assertEqual(decoded["exp"], 1300819380.5)
+        self.assertEqual(decoded["nbf"], 1300819300.25)
+        self.assertEqual(decoded["iat"], 1300819300.25)
+
+        # expired float exp raises JWTExpired
+        claims_exp = {"exp": 1000.5}
+        token_exp = jwt.JWT(header={"alg": "HS256"}, claims=claims_exp)
+        token_exp.make_signed_token(key)
+        sertok_exp = token_exp.serialize()
+        self.assertRaises(jwt.JWTExpired, jwt.JWT, key=key, jwt=sertok_exp)
+
+        # not yet valid float nbf raises JWTNotYetValid
+        claims_nbf = {"nbf": 9999999999.5}
+        token_nbf = jwt.JWT(header={"alg": "HS256"}, claims=claims_nbf)
+        token_nbf.make_signed_token(key)
+        sertok_nbf = token_nbf.serialize()
+        self.assertRaises(jwt.JWTNotYetValid, jwt.JWT, key=key, jwt=sertok_nbf)
+
+        # infinite exp never expires
+        claims_inf = {"exp": float('inf')}
+        token_inf = jwt.JWT(header={"alg": "HS256"}, claims=claims_inf)
+        token_inf.make_signed_token(key)
+        sertok_inf = token_inf.serialize()
+        jwt.JWT(key=key, jwt=sertok_inf)
 
     def test_payload_claims_format(self):
         key = jwk.JWK(generate='oct', size=256)

@@ -444,22 +444,22 @@ class JWT:
             raise JWTInvalidClaimFormat(
                 "Claim %s is not a StringOrURI type" % (name, ))
 
-    def _check_integer_claim(self, name, value):
+    def _check_numeric_claim(self, name, value):
         if isinstance(value, bool):
             raise JWTInvalidClaimFormat(
-                "Claim %s is not an integer" % (name, ))
-        if not isinstance(value, int):
+                "Claim %s is not a number" % (name, ))
+        if not isinstance(value, (int, float)):
             raise JWTInvalidClaimFormat(
-                "Claim %s is not an integer" % (name, ))
+                "Claim %s is not a number" % (name, ))
 
     def _check_exp(self, value, limit, leeway):
         if value < limit - leeway:
-            raise JWTExpired('Expired at %d, time: %d(leeway: %d)' % (
+            raise JWTExpired('Expired at %s, time: %s(leeway: %s)' % (
                              value, limit, leeway))
 
     def _check_nbf(self, value, limit, leeway):
         if value > limit + leeway:
-            raise JWTNotYetValid('Valid from %d, time: %d(leeway: %d)' % (
+            raise JWTNotYetValid('Valid from %s, time: %s(leeway: %s)' % (
                                  value, limit, leeway))
 
     def _check_default_claims(self, claims):
@@ -467,7 +467,7 @@ class JWT:
             if name in ['iss', 'sub', 'scope', 'jti', 'typ']:
                 self._check_string_claim(name, val)
             elif name in ['exp', 'nbf', 'iat']:
-                self._check_integer_claim(name, val)
+                self._check_numeric_claim(name, val)
             elif name == 'aud':
                 self._check_array_or_string_claim('aud', val)
             else:
@@ -486,7 +486,7 @@ class JWT:
             elif name in ['iss', 'sub', 'scope', 'jti', 'typ']:
                 self._check_string_claim(name, val)
             elif name in ['exp', 'nbf', 'iat']:
-                self._check_integer_claim(name, val)
+                self._check_numeric_claim(name, val)
             elif name == 'aud':
                 self._check_array_or_string_claim('aud', val)
             else:
