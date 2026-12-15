@@ -3,6 +3,7 @@
 from __future__ import unicode_literals
 
 import copy
+import time
 import unittest
 from unittest import mock
 
@@ -2435,13 +2436,25 @@ class TestJWT(unittest.TestCase):
         token = jwt.JWT(header={"alg": "HS256"}, claims=claims)
         token.make_signed_token(key)
         sertok = token.serialize()
-        for invalid in ["123", True, False, 12.34, [1], {"a": 1}]:
+        for invalid in ["123", True, False, [1], {"a": 1}]:
             self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,
                               jwt=sertok, check_claims={"exp": invalid})
             self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,
                               jwt=sertok, check_claims={"nbf": invalid})
             self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,
                               jwt=sertok, check_claims={"iat": invalid})
+
+    def test_claim_numeric_date_float(self):
+        # RFC 7519 section 2: NumericDate may be a non-integer value
+        key = jwk.JWK(generate='oct', size=256)
+        now = time.time()
+        claims = {"exp": now + 3600.5, "nbf": now - 60.25, "iat": now - 60.5}
+        token = jwt.JWT(header={"alg": "HS256"}, claims=claims)
+        token.make_signed_token(key)
+        sertok = token.serialize()
+        check = {"exp": now + 3600.5, "nbf": now - 60.25, "iat": now - 60.5}
+        jwt.JWT(key=key, jwt=sertok, check_claims=check)
+        jwt.JWT(key=key, jwt=sertok)
 
     def test_payload_claims_format(self):
         key = jwk.JWK(generate='oct', size=256)
