@@ -738,6 +738,21 @@ class JWK(dict):
                     '"alg" is required for AKP key type')
             if alg not in _AKP_ALG_TABLE:
                 raise InvalidJWKAKPType(alg)
+            if 'priv' in newkey and alg in ImplementedAKPAlgorithms:
+                # The public key must be the one derived from the
+                # private key seed, otherwise signing and verifying
+                # with the same JWK would use unrelated keys.
+                try:
+                    privkey_class = _AKP_ALG_TABLE[alg].privkey
+                    derived_pub = privkey_class.from_seed_bytes(
+                        base64url_decode(newkey['priv'])
+                    ).public_key().public_bytes_raw()
+                except (TypeError, ValueError) as e:
+                    raise InvalidJWKValue(
+                        'Invalid "priv" for AKP key type') from e
+                if derived_pub != base64url_decode(newkey['pub']):
+                    raise InvalidJWKValue(
+                        '"pub" does not match "priv" for AKP key type')
 
         # Unknown key parameters are allowed
         for name in names:
