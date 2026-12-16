@@ -777,6 +777,21 @@ class JWK(dict):
                                               ' "key_ops" values specified at'
                                               ' the same time')
 
+        if kty == 'OKP' and 'd' in newkey:
+            crv = newkey.get('crv')
+            if crv in ImplementedOkpCurves:
+                try:
+                    priv = _OKP_CURVES_TABLE[crv].privkey.from_private_bytes(
+                        base64url_decode(newkey['d']))
+                    pub = priv.public_key().public_bytes(
+                        serialization.Encoding.Raw,
+                        serialization.PublicFormat.Raw)
+                except Exception as exc:
+                    raise InvalidJWKValue(
+                        'Invalid d value for OKP key') from exc
+                if pub != base64url_decode(newkey['x']):
+                    raise InvalidJWKValue('x does not match d for OKP key')
+
         self.clear()
         # must set 'kty' as first item
         self.__setitem__('kty', newkey['kty'])

@@ -839,6 +839,22 @@ class TestJWK(unittest.TestCase):
         self.assertTrue(jws_token.objects['valid'])
         self.assertEqual(jws_token.payload, payload)
 
+    def test_okp_pub_priv_mismatch(self):
+        for crv in jwk.ImplementedOkpCurves:
+            key = jwk.JWK.generate(kty='OKP', crv=crv)
+            other = jwk.JWK.generate(kty='OKP', crv=crv)
+            priv = key.export(as_dict=True, private_key=True)
+            # A matching public/private pair imports fine.
+            jwk.JWK(**priv)
+            mismatched = dict(priv)
+            mismatched['x'] = other.export(as_dict=True)['x']
+            with self.assertRaises(jwk.InvalidJWKValue):
+                jwk.JWK(**mismatched)
+            missing_x = dict(priv)
+            del missing_x['x']
+            with self.assertRaises(jwk.InvalidJWKValue):
+                jwk.JWK(**missing_x)
+
     def test_jwk_as_dict(self):
         key = jwk.JWK(**PublicKeys['keys'][0])
         self.assertEqual(key['kty'], 'EC')
