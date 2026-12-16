@@ -508,6 +508,23 @@ class TestMLDSA(unittest.TestCase):
         ks = jwk.JWKSet.from_json(keyset_json)
         self.assertEqual(len(ks['keys']), 1)
 
+    def test_import_AKP_mismatched_pub_priv(self):
+        for alg in ('ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'):
+            self._skip_if_unsupported(alg)
+            key = jwk.JWK.generate(kty='AKP', alg=alg)
+            other = jwk.JWK.generate(kty='AKP', alg=alg)
+            with self.assertRaises(jwk.InvalidJWKValue):
+                jwk.JWK(kty='AKP', alg=alg,
+                        pub=other['pub'], priv=key['priv'])
+
+    def test_import_AKP_invalid_priv(self):
+        for alg in ('ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'):
+            self._skip_if_unsupported(alg)
+            key = jwk.JWK.generate(kty='AKP', alg=alg)
+            with self.assertRaises(jwk.InvalidJWKValue):
+                jwk.JWK(kty='AKP', alg=alg, pub=key['pub'],
+                        priv=base64url_encode(b'\x00' * 31))
+
     def test_create_pubKeys_mldsa(self):
         for alg in ('ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'):
             self._skip_if_unsupported(alg)
