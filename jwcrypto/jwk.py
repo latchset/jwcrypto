@@ -378,6 +378,18 @@ class InvalidJWKValue(JWException):
     """
 
 
+class MissingRequiredJWKValue(InvalidJWKValue):
+    """Missing Required JWK Value Exception.
+
+    This exception is raised when a JWK is missing a member that is
+    required for its key type. It is a subclass of
+    :class:`InvalidJWKValue`, so existing code catching that exception
+    will also catch this one, while code importing a JWK Set can catch
+    it specifically to ignore the incomplete key, as recommended by
+    RFC 7517 Section 5.
+    """
+
+
 class JWK(dict):
     """JSON Web Key object
 
@@ -700,6 +712,15 @@ class JWK(dict):
         kty = newkey.get('kty')
         if kty not in JWKTypesRegistry:
             raise InvalidJWKType(kty)
+        for name, val in JWKValuesRegistry[kty].items():
+            if val.required and name not in kwargs:
+                raise MissingRequiredJWKValue(
+                    'Missing required value %s' % name)
+        # 'alg' is not in the values registry, but RFC 9964 requires
+        # it for AKP keys
+        if kty == 'AKP' and 'alg' not in kwargs:
+            raise MissingRequiredJWKValue(
+                '"alg" is required for AKP key type')
 
         for name in list(JWKValuesRegistry[kty].keys()):
             if name in kwargs:
@@ -709,8 +730,6 @@ class JWK(dict):
                     names.remove(name)
 
         for name, val in JWKValuesRegistry[kty].items():
-            if val.required and name not in newkey:
-                raise InvalidJWKValue('Missing required value %s' % name)
             if val.type == ParmType.unsupported and name in newkey:
                 raise InvalidJWKValue('Unsupported parameter %s' % name)
             if val.type == ParmType.b64 and name in newkey:
@@ -1573,7 +1592,10 @@ class JWKSet(dict):
                             key = JWK()
                             key.import_key(**jwk)
                             self['keys'].add(key)
-                        except InvalidJWKType:
+                        except (InvalidJWKType,
+                                MissingRequiredJWKValue):
+                            # RFC 7517 Section 5: ignore JWKs with
+                            # unknown types or missing required members
                             pass
                 else:
                     self[k] = v
