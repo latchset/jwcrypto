@@ -3065,6 +3065,20 @@ class TestUnencodedPayload(unittest.TestCase):
                  detached_payload=rfc7797_payload)
         self.assertTrue(s.is_valid)
 
+    def test_compact_unencoded_payload_round_trip(self):
+        key = jwk.JWK(**SymmetricKeys['keys'][1])
+        for payload in (b'hello', b'abcd'):
+            s = jws.JWS(payload)
+            s.add_signature(key, protected=rfc7797_u_header)
+            token = s.serialize(compact=True)
+
+            check = jws.JWS()
+            check.deserialize(token)
+            check.verify(key)
+            self.assertTrue(check.is_valid)
+            self.assertEqual(check.payload, payload.decode('utf-8'))
+            self.assertEqual(check.serialize(compact=True), token)
+
     def test_misses_crit(self):
         s = jws.JWS(rfc7797_payload)
         with self.assertRaises(jws.InvalidJWSObject):
