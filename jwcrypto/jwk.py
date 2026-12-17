@@ -1,5 +1,6 @@
 # Copyright (C) 2015  JWCrypto Project Contributors - see LICENSE file
 
+import math
 import os
 from binascii import hexlify, unhexlify
 from collections import namedtuple
@@ -818,6 +819,38 @@ class JWK(dict):
                 if pub != base64url_decode(newkey['x']):
                     raise InvalidJWKValue('x does not match d for OKP key')
 
+        if newkey.get('kty') == 'EC' and 'd' in newkey:
+            if 'x' not in newkey or 'y' not in newkey:
+                raise InvalidJWKValue('Missing EC public key')
+            curve = self._get_curve_by_name(newkey.get('crv'))
+            try:
+                derived = ec.derive_private_key(
+                    self._decode_int(newkey['d']), curve)
+            except ValueError as exc:
+                raise InvalidJWKValue('Invalid EC private key') from exc
+            numbers = derived.public_key().public_numbers()
+            x_ = self._decode_int(newkey['x'])
+            y_ = self._decode_int(newkey['y'])
+            if (numbers.x, numbers.y) != (x_, y_):
+                raise InvalidJWKValue(
+                    'EC public key does not match private key')
+        if newkey.get('kty') == 'RSA' and 'd' in newkey:
+            if 'n' not in newkey or 'e' not in newkey:
+                raise InvalidJWKValue('Missing RSA public key')
+            if 'p' in newkey and 'q' in newkey:
+                p_ = self._decode_int(newkey['p'])
+                q_ = self._decode_int(newkey['q'])
+                if p_ <= 1 or q_ <= 1:
+                    raise InvalidJWKValue('Invalid RSA private key')
+                n_ = self._decode_int(newkey['n'])
+                e_ = self._decode_int(newkey['e'])
+                d_ = self._decode_int(newkey['d'])
+                if n_ != p_ * q_:
+                    raise InvalidJWKValue(
+                        'RSA public key does not match private key')
+                if (e_ * d_) % math.lcm(p_ - 1, q_ - 1) != 1:
+                    raise InvalidJWKValue(
+                        'RSA public key does not match private key')
         self.clear()
         # must set 'kty' as first item
         self.__setitem__('kty', newkey['kty'])

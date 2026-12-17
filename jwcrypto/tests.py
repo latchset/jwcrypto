@@ -951,6 +951,46 @@ class TestJWK(unittest.TestCase):
             with self.assertRaises(jwk.InvalidJWKValue):
                 jwk.JWK(**missing_x)
 
+    def test_ec_pub_priv_mismatch(self):
+        key = jwk.JWK.generate(kty='EC', crv='P-256')
+        other = jwk.JWK.generate(kty='EC', crv='P-256')
+        params = key.export(private_key=True, as_dict=True)
+        public = other.export(as_dict=True)
+        params['x'] = public['x']
+        params['y'] = public['y']
+        with self.assertRaises(jwk.InvalidJWKValue):
+            jwk.JWK(**params)
+
+    def test_ec_missing_public_key(self):
+        key = jwk.JWK.generate(kty='EC', crv='P-256')
+        params = key.export(private_key=True, as_dict=True)
+        del params['x']
+        del params['y']
+        with self.assertRaises(jwk.InvalidJWKValue):
+            jwk.JWK(**params)
+
+    def test_rsa_pub_priv_mismatch(self):
+        key = jwk.JWK.generate(kty='RSA', size=2048)
+        other = jwk.JWK.generate(kty='RSA', size=2048)
+        params = key.export(private_key=True, as_dict=True)
+        public = other.export(as_dict=True)
+        params['n'] = public['n']
+        params['e'] = public['e']
+        with self.assertRaises(jwk.InvalidJWKValue):
+            jwk.JWK(**params)
+        params = key.export(private_key=True, as_dict=True)
+        params['e'] = 'Aw'
+        with self.assertRaises(jwk.InvalidJWKValue):
+            jwk.JWK(**params)
+
+    def test_rsa_missing_public_key(self):
+        key = jwk.JWK.generate(kty='RSA', size=2048)
+        params = key.export(private_key=True, as_dict=True)
+        del params['n']
+        del params['e']
+        with self.assertRaises(jwk.InvalidJWKValue):
+            jwk.JWK(**params)
+
     def test_jwk_as_dict(self):
         key = jwk.JWK(**PublicKeys['keys'][0])
         self.assertEqual(key['kty'], 'EC')
