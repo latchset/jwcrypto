@@ -1949,6 +1949,17 @@ class TestJWE(unittest.TestCase):
         self.assertTrue(check2.decryptlog[0].startswith('Failed:'))
         self.assertEqual(check2.decryptlog[1], 'Success')
 
+    def test_decrypt_empty_plaintext(self):
+        key = jwk.JWK.generate(kty='oct', size=128)
+        enc = jwe.JWE(plaintext=b'',
+                      protected={'alg': 'dir', 'enc': 'A128GCM'})
+        enc.add_recipient(key)
+
+        check = jwe.JWE()
+        check.deserialize(enc.serialize(compact=True))
+        check.decrypt(key)
+        self.assertEqual(check.payload, b'')
+
     def test_decrypt_max_recipients(self):
         key = jwk.JWK.generate(kty='oct', size=256)
         shared = {
