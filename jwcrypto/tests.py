@@ -7,8 +7,10 @@ import unittest
 from unittest import mock
 
 from cryptography.hazmat.backends import default_backend
+from cryptography.hazmat.primitives import serialization
 from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric import rsa
+from cryptography.hazmat.primitives.asymmetric.x448 import X448PrivateKey
 
 from jwcrypto import jwa
 from jwcrypto import jwe
@@ -717,6 +719,37 @@ class TestJWK(unittest.TestCase):
         pub_x25519 = jwk.JWK.from_pem(X25519PublicPEM)
         self.assertEqual(pub_x25519.export_to_pem(), X25519PublicPEM)
         self.assertEqual(json_decode(pub_x25519.export()), X25519PublicJWK)
+
+    def test_import_x448_from_pyca_and_pem(self):
+        pyca_key = X448PrivateKey.generate()
+        private_key = jwk.JWK.from_pyca(pyca_key)
+        public_key = jwk.JWK.from_pyca(pyca_key.public_key())
+        self.assertEqual(private_key['kty'], 'OKP')
+        self.assertEqual(private_key['crv'], 'X448')
+        self.assertTrue(private_key.has_private)
+        self.assertEqual(public_key['kty'], 'OKP')
+        self.assertEqual(public_key['crv'], 'X448')
+        self.assertFalse(public_key.has_private)
+        self.assertEqual(private_key['x'], public_key['x'])
+
+        private_pem = pyca_key.private_bytes(
+            serialization.Encoding.PEM,
+            serialization.PrivateFormat.PKCS8,
+            serialization.NoEncryption())
+        pem_private_key = jwk.JWK.from_pem(private_pem)
+        self.assertEqual(pem_private_key['crv'], 'X448')
+        self.assertTrue(pem_private_key.has_private)
+        self.assertEqual(pem_private_key['x'], private_key['x'])
+        self.assertEqual(pem_private_key['d'], private_key['d'])
+
+        public_pem = pyca_key.public_key().public_bytes(
+            serialization.Encoding.PEM,
+            serialization.PublicFormat.SubjectPublicKeyInfo)
+        pem_public_key = jwk.JWK.from_pem(public_pem)
+        self.assertEqual(pem_public_key['crv'], 'X448')
+        self.assertFalse(pem_public_key.has_private)
+        self.assertEqual(pem_public_key['x'], public_key['x'])
+        self.assertEqual(pem_public_key.export_to_pem(), public_pem)
 
     def test_export_symmetric(self):
         key = jwk.JWK(**SymmetricKeys['keys'][0])

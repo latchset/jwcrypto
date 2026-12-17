@@ -1166,11 +1166,11 @@ class JWK(dict):
             self._import_pyca_pub_ec(key)
         elif isinstance(key, (Ed25519PrivateKey,
                               Ed448PrivateKey,
-                              X25519PrivateKey)):
+                              X25519PrivateKey, X448PrivateKey)):
             self._import_pyca_pri_okp(key)
         elif isinstance(key, (Ed25519PublicKey,
                               Ed448PublicKey,
-                              X25519PublicKey)):
+                              X25519PublicKey, X448PublicKey)):
             self._import_pyca_pub_okp(key)
         elif isinstance(key, (MLDSA44PrivateKey,
                               MLDSA65PrivateKey,
