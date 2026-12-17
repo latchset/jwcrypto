@@ -475,7 +475,7 @@ class JWE:
                     missingkey = True
                 self.decryptlog.append('Failed: [%s]' % repr(e))
 
-        if not self.plaintext:
+        if self.plaintext is None:
             if missingkey:
                 raise JWKeyNotFound("Key Not found in JWKSet")
             raise InvalidJWEData('No recipient matched the provided '
@@ -561,7 +561,7 @@ class JWE:
 
     @property
     def payload(self):
-        if not self.plaintext:
+        if self.plaintext is None:
             raise InvalidJWEOperation("Plaintext not available")
         return self.plaintext
 
