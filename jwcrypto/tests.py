@@ -2915,6 +2915,26 @@ class ConformanceTests(unittest.TestCase):
         # restore plaintext limits
         jwe.default_max_plaintext_size = defpmax
 
+    def test_jwe_uncompressed_max_plaintext(self):
+        key = jwk.JWK(kty='oct', k=base64url_encode(b'A' * (128 // 8)))
+        protected_header = {
+            "alg": "dir",
+            "enc": "A128GCM",
+            "typ": "JWE",
+        }
+        enc = jwe.JWE(b'0123456789',
+                      recipient=key,
+                      protected=protected_header).serialize(compact=True)
+
+        check = jwe.JWE()
+        check.deserialize(enc)
+        with self.assertRaises(jwe.InvalidJWEData):
+            check.decrypt(key, max_plaintext=5)
+        self.assertIsNone(check.plaintext)
+
+        check.decrypt(key, max_plaintext=10)
+        self.assertEqual(check.payload, b'0123456789')
+
     def test_jws_small_hmac_key_rejected(self):
         sign = jws.JWS(payload='message')
         # HS256 requires a 256 bit key, this is 128

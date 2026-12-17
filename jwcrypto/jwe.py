@@ -421,6 +421,11 @@ class JWE:
                     'Compressed data exceeds maximum allowed'
                     'output size' + f' ({max_plaintext})')
         elif compress is None:
+            if len(data) > max_plaintext:
+                self.plaintext = None
+                raise InvalidJWEData(
+                    'Plaintext exceeds maximum allowed '
+                    f'size ({max_plaintext})')
             self.plaintext = data
         else:
             raise ValueError('Unknown compression')
