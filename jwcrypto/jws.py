@@ -461,7 +461,10 @@ class JWS:
                 if len(p) > 0:
                     o['protected'] = p.decode('utf-8')
                     self._deserialize_b64(o, o['protected'])
-                o['payload'] = base64url_decode(str(data[1]))
+                if o.get('b64', True):
+                    o['payload'] = base64url_decode(str(data[1]))
+                else:
+                    o['payload'] = data[1]
                 o['signature'] = base64url_decode(str(data[2]))
 
             self.objects = o
