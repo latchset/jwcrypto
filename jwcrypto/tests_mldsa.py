@@ -474,6 +474,17 @@ class TestMLDSA(unittest.TestCase):
             self.assertIn('pub', key)
             self.assertIn('priv', key)
 
+    def test_generate_similar_AKP_keys(self):
+        for alg in ('ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'):
+            self._skip_if_unsupported(alg)
+            key = jwk.JWK.generate(kty='AKP', alg=alg)
+            similar = jwk.JWK.generate_similar(key)
+            self.assertEqual(similar['kty'], 'AKP')
+            self.assertEqual(similar['alg'], alg)
+            self.assertIn('pub', similar)
+            self.assertIn('priv', similar)
+            self.assertNotEqual(similar['pub'], key['pub'])
+
     def test_generate_AKP_missing_alg(self):
         with self.assertRaises(jwk.InvalidJWKValue):
             jwk.JWK.generate(kty='AKP')
