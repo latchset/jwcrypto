@@ -684,6 +684,9 @@ class JWK(dict):
         self.import_key(**params)
 
     def import_key(self, **kwargs):
+        if len(self) > 0:
+            raise InvalidJWKValue(
+                'Cannot import a key into a non-empty JWK object')
         newkey = {}
         key_vals = 0
         self._cache_pub_k = None

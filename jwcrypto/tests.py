@@ -814,6 +814,25 @@ class TestJWK(unittest.TestCase):
         with self.assertRaises(jwk.InvalidJWKValue):
             jwk.JWK(kty='oct', k=b'\x01')
 
+    def test_import_key_non_empty(self):
+        key = jwk.JWK.generate(kty='oct', size=256)
+        key.unsafe_skip_rsa_key_validation = True
+        exported = key.export()
+        with self.assertRaises(jwk.InvalidJWKValue):
+            key.import_key(kty='oct',
+                           k='AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8')
+        other = jwk.JWK.generate(kty='EC', crv='P-256')
+        with self.assertRaises(jwk.InvalidJWKValue):
+            key.import_from_pem(
+                other.export_to_pem(private_key=True, password=None))
+        self.assertEqual(key.export(), exported)
+        self.assertTrue(key.unsafe_skip_rsa_key_validation)
+        partial = jwk.JWK()
+        partial['kty'] = 'oct'
+        with self.assertRaises(jwk.InvalidJWKValue):
+            partial.import_key(kty='oct',
+                               k='AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8')
+
     def test_key_ops_duplicates(self):
         jwk.JWK(kty='oct', k='AAAA', key_ops=['sign', 'verify'])
         with self.assertRaises(jwk.InvalidJWKValue):
