@@ -658,6 +658,44 @@ class TestJWK(unittest.TestCase):
         self.assertEqual(imported['kty'], 'EC')
         self.assertEqual(imported['kid'], ec_key['kid'])
 
+    def test_import_keyset_skips_missing_required_members(self):
+        # RFC 7517 Section 5 says implementations should ignore
+        # keys missing required members rather than failing the
+        # whole set.
+        incomplete_keys = [
+            {'kty': 'RSA', 'kid': 'rsa', 'e': 'AQAB'},
+            {'kty': 'EC', 'kid': 'ec', 'crv': 'P-256', 'y': 'AAAA'},
+            {'kty': 'oct', 'kid': 'oct'},
+            {'kty': 'OKP', 'kid': 'okp', 'crv': 'Ed25519'},
+            {'kty': 'AKP', 'kid': 'akp-no-alg', 'pub': 'AAAA'},
+            {'kty': 'AKP', 'kid': 'akp-no-pub', 'alg': 'ML-DSA-44'},
+        ]
+        keyset = json_encode({
+            'keys': incomplete_keys + [PublicKeys['keys'][0]],
+        })
+        ks = jwk.JWKSet.from_json(keyset)
+        self.assertEqual(len(ks['keys']), 1)
+        imported = list(ks['keys'])[0]
+        self.assertEqual(imported['kid'], PublicKeys['keys'][0]['kid'])
+
+        # A recognised key with a malformed required value is not
+        # merely incomplete, so importing the set still fails.
+        malformed = json_encode({
+            'keys': [
+                {'kty': 'RSA', 'n': '!!!', 'e': 'AQAB'},
+                PublicKeys['keys'][0],
+            ],
+        })
+        with self.assertRaises(jwk.InvalidJWKValue):
+            jwk.JWKSet.from_json(malformed)
+
+        # import_key itself reports a missing required member with a
+        # specific exception, which is still an InvalidJWKValue
+        with self.assertRaises(jwk.MissingRequiredJWKValue):
+            jwk.JWK().import_key(kty='RSA', e='AQAB')
+        with self.assertRaises(jwk.MissingRequiredJWKValue):
+            jwk.JWK().import_key(kty='AKP', pub='AA')
+
     def test_import_keyset_does_not_generate_keys(self):
         # A key set usually comes from someone else (jwks_uri, client
         # registration). A 'generate' member must not make the importer

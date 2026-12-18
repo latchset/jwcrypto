@@ -33,6 +33,10 @@ Exceptions
    :members:
    :show-inheritance:
 
+.. autoclass:: jwcrypto.jwk.MissingRequiredJWKValue
+   :members:
+   :show-inheritance:
+
 .. autoclass:: jwcrypto.jwk.InvalidJWKOperation
    :members:
    :show-inheritance:
