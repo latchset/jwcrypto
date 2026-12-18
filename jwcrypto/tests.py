@@ -921,6 +921,13 @@ class TestJWK(unittest.TestCase):
 
         pub_k = jwk.JWK(**PrivateKeys_secp256k1['keys'][0])
         pri_k = jwk.JWK(**PrivateKeys_secp256k1['keys'][1])
+        self.assertEqual(pri_k['crv'], 'secp256k1')
+        self.assertEqual(json_decode(pri_k.export())['crv'],
+                         'secp256k1')
+        self.assertEqual(pri_k.thumbprint(), pub_k.thumbprint())
+        pub_alias = jwk.JWK(**PublicKeys_secp256k1['keys'][1])
+        self.assertEqual(pub_alias['crv'], 'secp256k1')
+        self.assertEqual(pub_alias.thumbprint(), pub_k.thumbprint())
         payload = bytes(bytearray(A1_payload))
         test = jws.JWS(payload)
         test.add_signature(pri_k, None, json_encode({"alg": "ES256K"}), None)
