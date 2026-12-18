@@ -1508,6 +1508,9 @@ class JWKSet(dict):
     def __contains__(self, key):
         return self['keys'].__contains__(key)
 
+    def __len__(self):
+        return len(self['keys'])
+
     def __setitem__(self, key, val):
         if key == 'keys' and not isinstance(val, _JWKkeys):
             self['keys'].add(val)

@@ -597,6 +597,12 @@ class TestJWK(unittest.TestCase):
             self.assertTrue(item in ksm)
             num += 1
         self.assertEqual(num, len(PrivateKeys['keys']))
+        self.assertEqual(len(ksm), len(PrivateKeys['keys']))
+
+        empty = jwk.JWKSet()
+        self.assertEqual(len(empty), 0)
+        self.assertFalse(empty)
+        self.assertTrue(ks)
 
     def test_jwkset_get_keys(self):
         # Test key set with multiple keys
