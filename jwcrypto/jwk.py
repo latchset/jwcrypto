@@ -733,6 +733,8 @@ class JWK(dict):
                 key_vals += 1
                 while name in names:
                     names.remove(name)
+            if kty == 'EC' and newkey.get('crv') == 'P-256K':
+                newkey['crv'] = 'secp256k1'
 
         for name, val in JWKValuesRegistry[kty].items():
             if val.type == ParmType.unsupported and name in newkey:
