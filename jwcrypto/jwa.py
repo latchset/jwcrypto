@@ -219,9 +219,12 @@ class _RawEC(_RawJWS):
 class _RawNone(_RawJWS):
 
     def sign(self, key, payload):
-        return ''
+        return b''
 
     def verify(self, key, payload, signature):
+        if signature:
+            raise InvalidSignature(
+                'The "none" signature must be empty')
         if key['kty'] != 'oct' or key.get_op_key() != '':
             raise InvalidSignature('The "none" signature cannot be verified')
 
