@@ -2950,6 +2950,23 @@ class ConformanceTests(unittest.TestCase):
             token.deserialize(jwt=e)
             json_decode(token.claims)
 
+    def test_none_nonempty_signature(self):
+        k = jwk.JWK(generate='oct', size=0)
+        token = jws.JWS(payload=b'hello')
+        token.allowed_algs = ['none']
+        token.add_signature(k, alg='none',
+                            protected={'alg': 'none'})
+        serialized = token.serialize(compact=True)
+        self.assertTrue(serialized.endswith('.'))
+        check = jws.JWS()
+        check.allowed_algs = ['none']
+        check.deserialize(serialized, key=k)
+        self.assertEqual(check.payload, b'hello')
+        with self.assertRaises(jws.InvalidJWSSignature):
+            bad = jws.JWS()
+            bad.allowed_algs = ['none']
+            bad.deserialize(serialized + 'c2ln', key=k)
+
     def test_no_default_rsa_1_5(self):
         s = jws.JWS('test')
         with self.assertRaisesRegex(jws.InvalidJWSOperation,
