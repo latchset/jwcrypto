@@ -463,6 +463,8 @@ class JWK(dict):
             params["size"] = self._get_public_key().key_size
         elif self.get("kty") == "oct":
             params["size"] = len(base64url_decode(self.k)) * 8
+        elif self.get("kty") == "AKP":
+            params["alg"] = self.get("alg")
         return params
 
     def _get_gen_size(self, params, default_size=None):
