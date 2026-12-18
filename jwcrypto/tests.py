@@ -2381,6 +2381,30 @@ class TestJWT(unittest.TestCase):
                 check_claims={"iss": "test", "exp": None,
                               "string_claim": "test"})
 
+    def test_default_claims_jti(self):
+        key = jwk.JWK.generate(kty='oct', size=256)
+        t = jwt.JWT(header={"alg": "HS256"}, claims={"sub": "test"},
+                    default_claims={"jti": "my-fixed-id"})
+        t.make_signed_token(key)
+        claims = json_decode(t.claims)
+        self.assertEqual(claims["jti"], "my-fixed-id")
+
+        # A None value still requests a generated identifier
+        t = jwt.JWT(header={"alg": "HS256"}, claims={"sub": "test"},
+                    default_claims={"jti": None})
+        t.make_signed_token(key)
+        claims = json_decode(t.claims)
+        self.assertIn("jti", claims)
+        self.assertNotEqual(claims["jti"], "my-fixed-id")
+
+        # An explicit claim wins over the default
+        t = jwt.JWT(header={"alg": "HS256"},
+                    claims={"sub": "test", "jti": "explicit-id"},
+                    default_claims={"jti": "my-fixed-id"})
+        t.make_signed_token(key)
+        claims = json_decode(t.claims)
+        self.assertEqual(claims["jti"], "explicit-id")
+
     def test_claims_typ(self):
         key = jwk.JWK().generate(kty='oct', alg='HS256')
         claims = '{"typ":"application/test"}'

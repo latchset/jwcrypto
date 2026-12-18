@@ -415,7 +415,10 @@ class JWT:
     def _add_jti_claim(self, claims):
         if 'jti' in claims or 'jti' not in self._reg_claims:
             return
-        claims['jti'] = str(uuid.uuid4())
+        if self._reg_claims['jti'] is None:
+            claims['jti'] = str(uuid.uuid4())
+        else:
+            claims['jti'] = self._reg_claims['jti']
 
     def _add_default_claims(self, claims):
         if self._reg_claims is None:
