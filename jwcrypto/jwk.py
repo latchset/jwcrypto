@@ -1044,6 +1044,10 @@ class JWK(dict):
         return ec.EllipticCurvePrivateNumbers(d, self._ec_pub_n(curve))
 
     def _ec_pub(self, curve):
+        # Validate the requested curve even on a cache hit, otherwise
+        # a key first used with its own curve would silently be
+        # returned for a different curve afterwards.
+        self._get_curve_by_name(curve, ctype='EC')
         k = self._cache_pub_k
         if k is None:
             k = self._ec_pub_n(curve).public_key(default_backend())
@@ -1051,6 +1055,7 @@ class JWK(dict):
         return k
 
     def _ec_pri(self, curve):
+        self._get_curve_by_name(curve, ctype='EC')
         k = self._cache_pri_k
         if k is None:
             k = self._ec_pri_n(curve).private_key(default_backend())
