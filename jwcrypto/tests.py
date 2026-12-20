@@ -973,6 +973,22 @@ class TestJWK(unittest.TestCase):
         key['unknown'] = 2
         self.assertFalse(key.unknown == key['unknown'])
 
+    def test_ec_cached_key_curve_check(self):
+        key = jwk.JWK.generate(kty='EC', crv='P-256')
+        # Populate both caches with the correct curve first.
+        self.assertEqual(key.get_op_key('verify', 'P-256').curve.name,
+                         'secp256r1')
+        self.assertEqual(key.get_op_key('sign', 'P-256').curve.name,
+                         'secp256r1')
+        # A different curve must still be rejected on a cache hit.
+        with self.assertRaises(jwk.InvalidJWKValue):
+            key.get_op_key('verify', 'P-521')
+        with self.assertRaises(jwk.InvalidJWKValue):
+            key.get_op_key('sign', 'P-521')
+        # The correct curve (and no curve) still work afterwards.
+        self.assertEqual(key.get_op_key('verify').curve.name,
+                         'secp256r1')
+
     def test_jwk_from_password(self):
         key = jwk.JWK.from_password('test password')
         self.assertEqual(key['kty'], 'oct')
