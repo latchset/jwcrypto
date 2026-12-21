@@ -1365,6 +1365,28 @@ class TestJWS(unittest.TestCase):
         a5_bis.update(A5_example)
         self.check_sign(a5_bis)
 
+    def test_empty_allowed_algs(self):
+        # An empty allowlist is a programming error, it must not
+        # silently fall back to the defaults.
+        signer = jws.JWS(b'hello')
+        with self.assertRaises(ValueError):
+            signer.allowed_algs = []
+        with self.assertRaises(ValueError):
+            jwe.JWE(plaintext=b'hello', algs=[])
+        enc = jwe.JWE(plaintext=b'hello')
+        with self.assertRaises(ValueError):
+            enc.allowed_algs = []
+        with self.assertRaises(ValueError):
+            jwt.JWT(header={'alg': 'HS256'},
+                    claims={'sub': 'alice'}, algs=[])
+
+        # Mutating a returned list must not change the defaults
+        # seen by other objects.
+        jws.JWS().allowed_algs.append('HS999')
+        self.assertNotIn('HS999', jws.JWS().allowed_algs)
+        jwe.JWE().allowed_algs.append('A999KW')
+        self.assertNotIn('A999KW', jwe.JWE().allowed_algs)
+
     def test_A6(self):
         s = jws.JWS(A6_example['payload'])
         s.add_signature(A6_example['key1'], None,
@@ -3411,7 +3433,8 @@ class TestOverloadedOperators(unittest.TestCase):
         strrep = "JWE(plaintext=b\'My Encrypted message\', " + \
                  "protected={\"alg\":\"A256KW\"," + \
                  "\"enc\":\"A256CBC-HS512\"}, " + \
-                 "unprotected=None, aad=None, algs=None)"
+                 "unprotected=None, aad=None, " + \
+                 f"algs={jwe.default_allowed_algs})"
         self.assertEqual(str(token), strrep)
         self.assertEqual(repr(token), strrep)
 

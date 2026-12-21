@@ -212,7 +212,14 @@ class JWT:
         self._header = None
         self._claims = None
         self._token = None
-        self._algs = algs
+        if algs is not None:
+            if not isinstance(algs, list):
+                raise TypeError('Algs must be a list')
+            if len(algs) == 0:
+                raise ValueError('Allowed Algs must not be empty')
+            self._algs = list(algs)
+        else:
+            self._algs = None
         self._reg_claims = None
         self._check_claims = None
         self._leeway = 60  # 1 minute clock skew allowed

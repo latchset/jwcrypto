@@ -203,7 +203,7 @@ class JWS:
         self.objects = {}
         self.objects['payload'] = payload
         self.verifylog = None
-        self._allowed_algs = None
+        self._allowed_algs = default_allowed_algs
         self.header_registry = JWSEHeaderRegistry(JWSHeaderRegistry)
         if header_registry:
             self.header_registry.update(header_registry)
@@ -216,16 +216,15 @@ class JWS:
         Can be changed by setting a list of algorithm names.
         """
 
-        if self._allowed_algs:
-            return self._allowed_algs
-        else:
-            return default_allowed_algs
+        return list(self._allowed_algs)
 
     @allowed_algs.setter
     def allowed_algs(self, algs):
         if not isinstance(algs, list):
             raise TypeError('Allowed Algs must be a list')
-        self._allowed_algs = algs
+        if not algs:
+            raise ValueError('Allowed Algs must not be empty')
+        self._allowed_algs = list(algs)
 
     @property
     def is_valid(self):
