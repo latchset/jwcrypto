@@ -603,6 +603,9 @@ class JWK(dict):
         self._import_pyca_pri_ec(key, **params)
 
     def _import_pyca_pri_ec(self, key, **params):
+        if key.curve.name not in JWKpycaCurveMap:
+            raise InvalidJWKValue(
+                'Unsupported curve "%s"' % key.curve.name)
         pn = key.private_numbers()
         key_size = pn.public_numbers.curve.key_size
         params.update(
@@ -615,6 +618,9 @@ class JWK(dict):
         self.import_key(**params)
 
     def _import_pyca_pub_ec(self, key, **params):
+        if key.curve.name not in JWKpycaCurveMap:
+            raise InvalidJWKValue(
+                'Unsupported curve "%s"' % key.curve.name)
         pn = key.public_numbers()
         key_size = pn.curve.key_size
         params.update(
