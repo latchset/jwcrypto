@@ -1029,6 +1029,21 @@ class TestJWK(unittest.TestCase):
         self.assertEqual(key.get_op_key('verify').curve.name,
                          'secp256r1')
 
+    def test_setattr_does_not_shadow_member(self):
+        key = jwk.JWK.generate(kty='oct', size=256)
+        key.kid = 'first'
+        self.assertEqual(key.kid, 'first')
+        self.assertEqual(key['kid'], 'first')
+        key['kid'] = 'second'
+        self.assertEqual(key.kid, 'second')
+        del key['kid']
+        self.assertFalse(hasattr(key, 'kid'))
+        key.use = 'sig'
+        key['use'] = 'enc'
+        self.assertEqual(key.use, 'enc')
+        key.custom_attribute = 'value'
+        self.assertEqual(key.custom_attribute, 'value')
+
     def test_jwk_from_password(self):
         key = jwk.JWK.from_password('test password')
         self.assertEqual(key['kty'], 'oct')
