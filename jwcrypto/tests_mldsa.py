@@ -465,6 +465,16 @@ class TestMLDSA(unittest.TestCase):
         if alg not in jwk.ImplementedAKPAlgorithms:
             self.skipTest('%s not supported' % alg)
 
+    def test_AKP_alg_change_invalidates_cache(self):
+        self._skip_if_unsupported('ML-DSA-44')
+        self._skip_if_unsupported('ML-DSA-65')
+        key = jwk.JWK.generate(kty='AKP', alg='ML-DSA-44')
+        self.assertIsInstance(key.get_op_key('verify'),
+                              jwk.MLDSA44PublicKey)
+        key['alg'] = 'ML-DSA-65'
+        with self.assertRaises(ValueError):
+            key.get_op_key('verify')
+
     def test_generate_AKP_keys(self):
         for alg in ('ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'):
             self._skip_if_unsupported(alg)
