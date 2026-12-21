@@ -1504,9 +1504,11 @@ class JWK(dict):
         try:
             if item in JWKParamsRegistry.keys():
                 self.__setitem__(item, value)
+                return
             for name in list(JWKTypesRegistry.keys()):
                 if item in list(JWKValuesRegistry[name].keys()):
                     self.__setitem__(item, value)
+                    return
             super(JWK, self).__setattr__(item, value)
         except KeyError:
             raise AttributeError(item) from None
