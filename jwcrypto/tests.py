@@ -1013,6 +1013,13 @@ class TestJWK(unittest.TestCase):
         key['unknown'] = 2
         self.assertFalse(key.unknown == key['unknown'])
 
+    def test_import_unsupported_curve(self):
+        key = ec.generate_private_key(ec.SECP224R1())
+        with self.assertRaises(jwk.InvalidJWKValue):
+            jwk.JWK.from_pyca(key)
+        with self.assertRaises(jwk.InvalidJWKValue):
+            jwk.JWK.from_pyca(key.public_key())
+
     def test_ec_cached_key_curve_check(self):
         key = jwk.JWK.generate(kty='EC', crv='P-256')
         # Populate both caches with the correct curve first.
