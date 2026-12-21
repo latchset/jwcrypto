@@ -1400,6 +1400,12 @@ class JWK(dict):
             elif kty != value:
                 raise ValueError('Cannot change key type')
 
+        if item == 'alg':
+            # 'alg' may select a different key class (e.g. AKP),
+            # invalidate cached keys if any
+            self._cache_pub_k = None
+            self._cache_pri_k = None
+
         # Check if item is a key value and verify its format
         if item in list(JWKValuesRegistry[kty].keys()):
             # Invalidate cached keys if any
