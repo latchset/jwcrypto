@@ -573,7 +573,8 @@ class JWS:
          representation, otherwise generates a standard JSON format.
 
         :raises InvalidJWSOperation: if the object cannot serialized
-         with the compact representation and `compact` is True.
+         with the compact representation and `compact` is True, or if
+         an unencoded (b64=false) payload is not valid UTF-8.
         :raises InvalidJWSSignature: if no signature has been added
          to the object, or no valid signature can be found.
 
@@ -601,10 +602,7 @@ class JWS:
                 if self.objects.get('b64', True):
                     payload = base64url_encode(self.objects['payload'])
                 else:
-                    if isinstance(self.objects['payload'], bytes):
-                        payload = self.objects['payload'].decode('utf-8')
-                    else:
-                        payload = self.objects['payload']
+                    payload = self._unencoded_payload()
                     if '.' in payload:
                         raise InvalidJWSOperation(
                             "Can't use compact encoding with unencoded "
@@ -616,11 +614,11 @@ class JWS:
         else:
             obj = self.objects
             sig = {}
-            payload = self.objects.get('payload', '')
             if self.objects.get('b64', True):
+                payload = self.objects.get('payload', '')
                 sig['payload'] = base64url_encode(payload)
             else:
-                sig['payload'] = payload
+                sig['payload'] = self._unencoded_payload()
             if 'signature' in obj:
                 if not obj.get('valid', False):
                     raise InvalidJWSSignature("No valid signature found")
@@ -645,6 +643,18 @@ class JWS:
             else:
                 raise InvalidJWSSignature("No available signature")
             return json_encode(sig)
+
+    def _unencoded_payload(self):
+        payload = self.objects.get('payload', '')
+        if isinstance(payload, bytes):
+            try:
+                payload = payload.decode('utf-8')
+            except UnicodeDecodeError:
+                # RFC 7797 5.3: an attached unencoded payload must be text
+                raise InvalidJWSOperation(
+                    "Unencoded payload is not valid UTF-8, "
+                    "use a detached payload instead") from None
+        return payload
 
     @property
     def payload(self):

@@ -3090,6 +3090,37 @@ class TestUnencodedPayload(unittest.TestCase):
             self.assertEqual(check.payload, payload.decode('utf-8'))
             self.assertEqual(check.serialize(compact=True), token)
 
+    def test_json_unencoded_payload_round_trip(self):
+        key = jwk.JWK(**SymmetricKeys['keys'][1])
+        for payload in (b'hello', 'hello'):
+            s = jws.JWS(payload)
+            s.add_signature(key, protected=rfc7797_u_header)
+            token = s.serialize()
+            self.assertEqual(json_decode(token)['payload'], 'hello')
+
+            check = jws.JWS()
+            check.deserialize(token)
+            check.verify(key)
+            self.assertTrue(check.is_valid)
+            self.assertEqual(check.payload, 'hello')
+
+    def test_non_utf8_unencoded_payload(self):
+        key = jwk.JWK(**SymmetricKeys['keys'][1])
+        payload = b'\xff\xfe'
+        s = jws.JWS(payload)
+        s.add_signature(key, protected=rfc7797_u_header)
+        self.assertEqual(s.objects['payload'], payload)
+        with self.assertRaises(jws.InvalidJWSOperation):
+            s.serialize()
+        with self.assertRaises(jws.InvalidJWSOperation):
+            s.serialize(compact=True)
+        # arbitrary bytes still work as a detached payload
+        s.detach_payload()
+        check = jws.JWS()
+        check.deserialize(s.serialize())
+        check.verify(key, detached_payload=payload)
+        self.assertTrue(check.is_valid)
+
     def test_misses_crit(self):
         s = jws.JWS(rfc7797_payload)
         with self.assertRaises(jws.InvalidJWSObject):
