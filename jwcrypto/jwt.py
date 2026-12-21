@@ -505,7 +505,7 @@ class JWT:
             if not isinstance(claims, dict):
                 raise ValueError()
         except ValueError as e:
-            if self._check_claims is None:
+            if self._check_claims is None or self._check_claims is False:
                 return payload
             raise JWTInvalidClaimFormat("Claims check requested "
                                         "but claims is not a json "

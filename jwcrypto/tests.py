@@ -1044,6 +1044,20 @@ class TestJWK(unittest.TestCase):
         key.custom_attribute = 'value'
         self.assertEqual(key.custom_attribute, 'value')
 
+    def test_check_claims_false_nested(self):
+        key = jwk.JWK.generate(kty='oct', size=256)
+        inner = jwt.JWT(header={'alg': 'HS256'},
+                        claims={'sub': 'a'})
+        inner.make_signed_token(key)
+        outer = jwt.JWT(header={'alg': 'A256KW',
+                                'enc': 'A256CBC-HS512'},
+                        claims=inner.serialize())
+        outer.make_encrypted_token(key)
+        token = jwt.JWT(key=key, jwt=outer.serialize(),
+                        algs=['A256KW', 'A256CBC-HS512'],
+                        check_claims=False)
+        self.assertEqual(token.claims, inner.serialize())
+
     def test_jwk_from_password(self):
         key = jwk.JWK.from_password('test password')
         self.assertEqual(key['kty'], 'oct')
