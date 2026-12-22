@@ -495,6 +495,11 @@ class JWK(dict):
 
     def _generate_oct(self, params):
         size = self._get_gen_size(params, 128)
+        if isinstance(size, bool) or not isinstance(size, int) \
+                or size < 0 or size % 8 != 0:
+            raise InvalidJWKValue(
+                'Invalid "size" for oct key generation, must be a '
+                'non-negative multiple of 8')
         key = os.urandom(size // 8)
         params['kty'] = 'oct'
         params['k'] = base64url_encode(key)
