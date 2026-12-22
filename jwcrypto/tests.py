@@ -1099,6 +1099,13 @@ class TestJWK(unittest.TestCase):
             "urn:ietf:params:oauth:jwk-thumbprint:sha-256:{}".format(
                 PublicKeys['thumbprints'][1]))
 
+    def test_generate_oct_invalid_size(self):
+        for size in (7, 129, -8, True):
+            with self.assertRaises(jwk.InvalidJWKValue):
+                jwk.JWK.generate(kty='oct', size=size)
+        # A zero-length key is valid, it is the alg=none key.
+        self.assertEqual(jwk.JWK.generate(kty='oct', size=0)['k'], '')
+
     def test_unsafe_rsa(self):
         key = jwk.JWK()
         key.unsafe_skip_rsa_key_validation = True
