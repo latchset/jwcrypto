@@ -3690,14 +3690,14 @@ class TestCommonHeaderFunctions(unittest.TestCase):
                 registry=reg)
         
       # Duplicate crit header
-          with self.assertRaises(InvalidJWSEHeader):
+        with self.assertRaises(InvalidJWSEHeader):
             check_crit(
               {'crit': ['c1', 'c1'], 'c1': 'val'},
               {'crit': ['c1', 'c1'], 'c1': 'val'},
               registry=reg)
 
       # Self-referential crit header
-          with self.assertRaises(InvalidJWSEHeader):
+         with self.assertRaises(InvalidJWSEHeader):
             check_crit(
               {'crit': ['crit']},
               {'crit': ['crit']},
