@@ -292,7 +292,7 @@ def check_crit(merged, protected, registry=None):
 
     if protected is None or 'crit' not in protected:
         raise InvalidJWSEHeader('"crit" must be protected')
-    
+
     seen = set()
     for k in crit:
         if not isinstance(k, str):
