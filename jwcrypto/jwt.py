@@ -6,7 +6,7 @@ import uuid
 
 from typing_extensions import deprecated
 
-from jwcrypto.common import JWException, JWKeyNotFound
+from jwcrypto.common import InvalidJSONData, JWException, JWKeyNotFound
 from jwcrypto.common import json_decode, json_encode
 from jwcrypto.jwe import JWE
 from jwcrypto.jwe import default_allowed_algs as jwe_algs
@@ -511,6 +511,10 @@ class JWT:
 
             if not isinstance(claims, dict):
                 raise ValueError()
+        except InvalidJSONData as e:
+            if self._check_claims is False:
+                return payload
+            raise JWTInvalidClaimFormat(str(e)) from e
         except ValueError as e:
             if self._check_claims is None or self._check_claims is False:
                 return payload
