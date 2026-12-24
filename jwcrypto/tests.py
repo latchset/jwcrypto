@@ -2930,6 +2930,31 @@ class TestJWT(unittest.TestCase):
         # finally make sure it doesn't raise if not checked.
         jwt.JWT(jwt=token, key=key)
 
+    def test_json_decode_duplicate_keys(self):
+        with self.assertRaises(ValueError):
+            json_decode('{"alg": "HS256", "alg": "none"}')
+        with self.assertRaises(ValueError):
+            json_decode(b'{"sub": "alice", "sub": "mallory"}')
+        with self.assertRaises(ValueError):
+            json_decode('{"epk": {"kty": "EC", "kty": "oct"}}')
+        self.assertEqual(
+            json_decode('{"a": {"x": 1}, "b": {"x": 2}}'),
+            {'a': {'x': 1}, 'b': {'x': 2}})
+        key = jwk.JWK.generate(kty='oct', size=256)
+        claims = b'{"sub": "alice", "sub": "mallory"}'
+        signer = jws.JWS(claims)
+        signer.add_signature(key, protected={'alg': 'HS256'})
+        token = signer.serialize(compact=True)
+        with self.assertRaises(jwt.JWTInvalidClaimFormat):
+            jwt.JWT(key=key, jwt=token)
+        raw = jwt.JWT(key=key, jwt=token, check_claims=False)
+        self.assertEqual(raw.claims, claims.decode('utf-8'))
+        with self.assertRaises(ValueError):
+            signer = jws.JWS(b'{"sub": "alice"}')
+            signer.add_signature(
+                key, protected='{"alg": "HS256", "alg": "none"}')
+            jwt.JWT(key=key, jwt=signer.serialize(compact=True))
+
 
 class ConformanceTests(unittest.TestCase):
 

@@ -41,10 +41,25 @@ def json_encode(string):
     return json.dumps(string, separators=(',', ':'), sort_keys=True)
 
 
+class InvalidJSONData(ValueError):
+    """Raised when JSON data is invalid, e.g. duplicate keys."""
+
+
+def _object_without_duplicates(pairs):
+    obj = {}
+    for key, value in pairs:
+        if key in obj:
+            raise InvalidJSONData(
+                'Duplicate key in JSON object: %r' % (key,))
+        obj[key] = value
+    return obj
+
+
 def json_decode(string):
     if isinstance(string, bytes):
         string = string.decode('utf-8')
-    return json.loads(string)
+    return json.loads(
+        string, object_pairs_hook=_object_without_duplicates)
 
 
 class JWException(Exception):
