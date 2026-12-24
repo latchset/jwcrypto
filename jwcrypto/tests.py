@@ -3718,14 +3718,14 @@ class TestCommonHeaderFunctions(unittest.TestCase):
             check_crit(
                 {'crit': ['c1', 'c1'], 'c1': 'val'},
                 {'crit': ['c1', 'c1'], 'c1': 'val'},
-              registry=reg)
+                registry=reg)
 
         # Self-referential crit header
         with self.assertRaises(InvalidJWSEHeader):
             check_crit(
                 {'crit': ['crit']},
                 {'crit': ['crit']},
-              registry=reg)
+                registry=reg)
 
         # Valid crit
         check_crit({'crit': ['c1'], 'c1': 'val'}, protected={'crit': ['c1']},
