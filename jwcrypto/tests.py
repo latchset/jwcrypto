@@ -3722,7 +3722,7 @@ class TestCommonHeaderFunctions(unittest.TestCase):
               registry=reg)
 
       # Self-referential crit header
-         with self.assertRaises(InvalidJWSEHeader):
+        with self.assertRaises(InvalidJWSEHeader):
             check_crit(
               {'crit': ['crit']},
               {'crit': ['crit']},
