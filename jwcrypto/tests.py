@@ -3138,6 +3138,19 @@ class ConformanceTests(unittest.TestCase):
         check.decrypt(key)
         self.assertEqual(check.payload, b'plain')
 
+    def test_pbes2_invalid_salt_and_p2c(self):
+        alg = jwa.JWA.keymgmt_alg('PBES2-HS256+A128KW')
+        headers = {'alg': alg.name,
+                   'p2s': base64url_encode(b'short'),
+                   'p2c': 1000}
+        with self.assertRaises(ValueError):
+            alg.wrap(b'password', 128, None, headers)
+        headers['p2s'] = base64url_encode(b'12345678')
+        for p2c in (0, -1, True, '1000', 1.5):
+            headers['p2c'] = p2c
+            with self.assertRaises(ValueError):
+                alg.wrap(b'password', 128, None, headers)
+
     def test_pbes2_hs256_aeskw_custom_params(self):
         enc = jwe.JWE(plaintext='plain',
                       protected={"alg": "PBES2-HS256+A128KW",

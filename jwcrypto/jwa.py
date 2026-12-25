@@ -647,6 +647,10 @@ class _Pbes2HsAesKw(_RawKeyMgmt):
         self.aeskwmap = {128: _A128KW, 192: _A192KW, 256: _A256KW}
 
     def _get_key(self, alg, key, p2s, p2c):
+        if len(p2s) < 8:
+            raise ValueError('Invalid Salt, must be 8 or more octets')
+        if type(p2c) is not int or p2c <= 0:
+            raise ValueError('Invalid p2c value')
         if p2c > default_max_pbkdf2_iterations:
             raise ValueError('Invalid p2c value, too large')
 
