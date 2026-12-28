@@ -3151,6 +3151,59 @@ class ConformanceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 alg.wrap(b'password', 128, None, headers)
 
+    def test_aes_gcm_iv_and_tag_length(self):
+        from cryptography.hazmat.primitives.ciphers import Cipher
+        from cryptography.hazmat.primitives.ciphers import algorithms
+        from cryptography.hazmat.primitives.ciphers import modes
+
+        key = jwk.JWK.generate(kty='oct', size=128)
+        raw = base64url_decode(json_decode(key.export())['k'])
+
+        def dir_token(iv):
+            protected = base64url_encode(
+                json_encode({'alg': 'dir', 'enc': 'A128GCM'}))
+            cipher = Cipher(algorithms.AES(raw), modes.GCM(iv))
+            encryptor = cipher.encryptor()
+            encryptor.authenticate_additional_data(protected.encode())
+            ct = encryptor.update(b'plain') + encryptor.finalize()
+            return '.'.join([protected, '', base64url_encode(iv),
+                             base64url_encode(ct),
+                             base64url_encode(encryptor.tag)])
+
+        # RFC 7518 Section 5.3: only a 96-bit IV is valid
+        for iv in (b'12345678', b'1' * 16, b'1' * 32):
+            check = jwe.JWE()
+            with self.assertRaises(jwe.InvalidJWEData):
+                check.deserialize(dir_token(iv), key=key)
+        check = jwe.JWE()
+        check.deserialize(dir_token(b'123456789012'), key=key)
+        self.assertEqual(check.payload, b'plain')
+
+        # Truncated tag is rejected as well
+        parts = dir_token(b'123456789012').split('.')
+        parts[4] = base64url_encode(b'12345678')
+        check = jwe.JWE()
+        with self.assertRaises(jwe.InvalidJWEData):
+            check.deserialize('.'.join(parts), key=key)
+
+        # RFC 7518 Section 4.7: same for AES-GCM key wrapping headers
+        alg = jwa.JWA.keymgmt_alg('A128GCMKW')
+        for iv, tag in ((b'12345678', b'1' * 16),
+                        (b'1' * 16, b'1' * 16),
+                        (b'123456789012', b'12345678')):
+            headers = {'iv': base64url_encode(iv),
+                       'tag': base64url_encode(tag)}
+            with self.assertRaises(ValueError):
+                alg.unwrap(key, 128, b'1' * 16, headers)
+
+        # Normal A128GCMKW round trip still works
+        enc = jwe.JWE(plaintext='plain',
+                      protected={'alg': 'A128GCMKW', 'enc': 'A128GCM'})
+        enc.add_recipient(key)
+        check = jwe.JWE()
+        check.deserialize(enc.serialize(), key=key)
+        self.assertEqual(check.payload, b'plain')
+
     def test_pbes2_hs256_aeskw_custom_params(self):
         enc = jwe.JWE(plaintext='plain',
                       protected={"alg": "PBES2-HS256+A128KW",

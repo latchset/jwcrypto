@@ -599,6 +599,11 @@ class _AesGcmKw(_RawKeyMgmt):
         if 'tag' not in headers:
             raise ValueError('Invalid Header, missing "tag" parameter')
         tag = base64url_decode(headers['tag'])
+        # RFC 7518 Section 4.7: 96-bit IV and 128-bit tag
+        if len(iv) != 12:
+            raise ValueError('Invalid Header, "iv" must be 96 bits')
+        if len(tag) != 16:
+            raise ValueError('Invalid Header, "tag" must be 128 bits')
 
         cipher = Cipher(algorithms.AES(rk), modes.GCM(iv, tag),
                         backend=self.backend)
@@ -1209,6 +1214,11 @@ class _AesGcm(_RawJWE):
 
         Returns plaintext or raises an error
         """
+        # RFC 7518 Section 5.3: 96-bit IV and 128-bit tag
+        if len(iv) != 12:
+            raise ValueError('Invalid IV length, must be 96 bits')
+        if len(t) != 16:
+            raise ValueError('Invalid tag length, must be 128 bits')
         cipher = Cipher(algorithms.AES(k), modes.GCM(iv, t),
                         backend=self.backend)
         decryptor = cipher.decryptor()
