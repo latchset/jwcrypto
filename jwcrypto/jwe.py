@@ -1,5 +1,9 @@
 # Copyright (C) 2015 JWCrypto Project Contributors - see LICENSE file
 
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional, Union
+
 import zlib
 
 from jwcrypto import common
@@ -68,9 +72,9 @@ class JWE:
     This object represent a JWE token.
     """
 
-    def __init__(self, plaintext=None, protected=None, unprotected=None,
-                 aad=None, algs=None, recipient=None, header=None,
-                 header_registry=None, flattened=True):
+    def __init__(self, plaintext: Optional[Union[bytes, str]] = None, protected: Optional[Union[Dict[str, Any], str]] = None, unprotected: Optional[Union[Dict[str, Any], str]] = None,
+                 aad: Optional[bytes] = None, algs: Optional[List[str]] = None, recipient: Any = None, header: Optional[Union[Dict[str, Any], str]] = None,
+                 header_registry: Optional[Dict[str, Any]] = None, flattened: bool = True) -> None:
         """Creates a JWE token.
 
         :param plaintext(bytes): An arbitrary plaintext to be encrypted.
@@ -132,7 +136,7 @@ class JWE:
         return JWA.encryption_alg(name)
 
     @property
-    def allowed_algs(self):
+    def allowed_algs(self) -> List[str]:
         """Allowed algorithms.
 
         The list of allowed algorithms.
@@ -142,7 +146,7 @@ class JWE:
         return list(self._allowed_algs)
 
     @allowed_algs.setter
-    def allowed_algs(self, algs):
+    def allowed_algs(self, algs: List[str]) -> None:
         if not isinstance(algs, list):
             raise TypeError('Allowed Algs must be a list')
         if not algs:
@@ -201,7 +205,7 @@ class JWE:
         self.objects['ciphertext'] = ciphertext
         self.objects['tag'] = tag
 
-    def add_recipient(self, key, header=None):
+    def add_recipient(self, key: Any, header: Optional[Union[Dict[str, Any], str]] = None) -> None:
         """Encrypt the plaintext with the given key.
 
         :param key: A JWK key or password of appropriate type for the 'alg'
@@ -259,7 +263,7 @@ class JWE:
         else:
             self.objects['recipients'] = [rec]
 
-    def serialize(self, compact=False):
+    def serialize(self, compact: bool = False) -> str:
         """Serializes the object into a JWE token.
 
         :param compact(boolean): if True generates the compact
@@ -424,7 +428,7 @@ class JWE:
         else:
             raise ValueError('Unknown compression')
 
-    def decrypt(self, key, max_plaintext=0):
+    def decrypt(self, key: Any, max_plaintext: int = 0) -> None:
         """Decrypt a JWE token.
 
         :param key: The (:class:`jwcrypto.jwk.JWK`) decryption key.
@@ -480,7 +484,7 @@ class JWE:
             raise InvalidJWEData('No recipient matched the provided '
                                  'key' + repr(self.decryptlog))
 
-    def deserialize(self, raw_jwe, key=None):
+    def deserialize(self, raw_jwe: Union[str, bytes], key: Any = None) -> None:
         """Deserialize a JWE token.
 
         NOTE: Destroys any current status and tries to import the raw
@@ -559,13 +563,13 @@ class JWE:
             self.decrypt(key)
 
     @property
-    def payload(self):
+    def payload(self) -> Optional[bytes]:
         if self.plaintext is None:
             raise InvalidJWEOperation("Plaintext not available")
         return self.plaintext
 
     @property
-    def jose_header(self):
+    def jose_header(self) -> Any:
         if 'recipients' in self.objects:
             jhl = []
             for rec in self.objects['recipients']:
@@ -577,7 +581,7 @@ class JWE:
         return jh
 
     @classmethod
-    def from_jose_token(cls, token):
+    def from_jose_token(cls, token: object) -> JWE:
         """Creates a JWE object from a serialized JWE token.
 
         :param token: A string with the json or compat representation
@@ -593,7 +597,7 @@ class JWE:
         obj.deserialize(token)
         return obj
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, JWE):
             return False
         try:
@@ -605,13 +609,13 @@ class JWE:
             data2.update(other.objects)
             return data1 == data2
 
-    def __str__(self):
+    def __str__(self) -> str:
         try:
             return self.serialize()
         except Exception:  # pylint: disable=broad-except
             return self.__repr__()
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         try:
             return f'JWE.from_json_token("{self.serialize()}")'
         except Exception:  # pylint: disable=broad-except

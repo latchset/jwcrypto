@@ -1,5 +1,9 @@
 # Copyright (C) 2015 JWCrypto Project Contributors - see LICENSE file
 
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional, Union
+
 from jwcrypto.common import InvalidJWSEHeader
 from jwcrypto.common import JWException, JWKeyNotFound
 from jwcrypto.common import JWSEHeaderParameter, JWSEHeaderRegistry
@@ -57,7 +61,7 @@ class InvalidJWSSignature(JWException):
     This exception is raised when a signature cannot be validated.
     """
 
-    def __init__(self, message=None, exception=None):
+    def __init__(self, message: Optional[str] = None, exception: Optional[Exception] = None) -> None:
         msg = None
         if message:
             msg = str(message)
@@ -111,7 +115,7 @@ class JWSCore:
 
     """
 
-    def __init__(self, alg, key, header, payload, algs=None):
+    def __init__(self, alg: str, key: Union[JWK, JWKSet], header: Optional[Union[Dict[str, Any], str]], payload: Union[bytes, str], algs: Optional[List[str]] = None) -> None:
         """Core JWS token handling.
 
         :param alg: The algorithm used to produce the signature.
@@ -194,7 +198,7 @@ class JWS:
     This object represent a JWS token.
     """
 
-    def __init__(self, payload=None, header_registry=None):
+    def __init__(self, payload: Optional[Union[bytes, str]] = None, header_registry: Optional[Dict[str, Any]] = None) -> None:
         """Creates a JWS object.
 
         :param payload(bytes): An arbitrary value (optional).
@@ -209,7 +213,7 @@ class JWS:
             self.header_registry.update(header_registry)
 
     @property
-    def allowed_algs(self):
+    def allowed_algs(self) -> List[str]:
         """Allowed algorithms.
 
         The list of allowed algorithms.
@@ -219,7 +223,7 @@ class JWS:
         return list(self._allowed_algs)
 
     @allowed_algs.setter
-    def allowed_algs(self, algs):
+    def allowed_algs(self, algs: List[str]) -> None:
         if not isinstance(algs, list):
             raise TypeError('Allowed Algs must be a list')
         if not algs:
@@ -319,7 +323,7 @@ class JWS:
                                           ' Detached Payload provided')
         return op
 
-    def verify(self, key, alg=None, detached_payload=None):
+    def verify(self, key: Union[JWK, JWKSet], alg: Optional[Union[str, List[str]]] = None, detached_payload: Optional[Union[bytes, str]] = None) -> None:
         """Verifies a JWS token.
 
         :param key: A (:class:`jwcrypto.jwk.JWK`) verification or
@@ -407,7 +411,7 @@ class JWS:
         else:
             raise InvalidJWSObject('conflicting b64 values')
 
-    def deserialize(self, raw_jws, key=None, alg=None):
+    def deserialize(self, raw_jws: Union[str, bytes], key: Optional[Union[JWK, JWKSet]] = None, alg: Optional[Union[str, List[str]]] = None) -> None:
         """Deserialize a JWS token.
 
         NOTE: Destroys any current status and tries to import the raw
@@ -474,7 +478,7 @@ class JWS:
         if key:
             self.verify(key, alg)
 
-    def add_signature(self, key, alg=None, protected=None, header=None):
+    def add_signature(self, key: JWK, alg: Optional[str] = None, protected: Optional[Union[Dict[str, Any], str]] = None, header: Optional[Union[Dict[str, Any], str]] = None) -> None:
         """Adds a new signature to the object.
 
         :param key: A (:class:`jwcrypto.jwk.JWK`) key of appropriate for
@@ -565,7 +569,7 @@ class JWS:
             self.objects.update(o)
             self.objects['b64'] = b64
 
-    def serialize(self, compact=False):
+    def serialize(self, compact: bool = False) -> str:
         """Serializes the object into a JWS token.
 
         :param compact(boolean): if True generates the compact
@@ -661,7 +665,7 @@ class JWS:
             raise InvalidJWSOperation("Payload not verified")
         return self.objects.get('payload')
 
-    def detach_payload(self):
+    def detach_payload(self) -> None:
         self.objects.pop('payload', None)
 
     @property
@@ -688,7 +692,7 @@ class JWS:
             raise InvalidJWSOperation("JOSE Header(s) not available")
 
     @classmethod
-    def from_jose_token(cls, token):
+    def from_jose_token(cls, token: object) -> JWS:
         """Creates a JWS object from a serialized JWS token.
 
         :param token: A string with the json or compat representation
@@ -704,7 +708,7 @@ class JWS:
         obj.deserialize(token)
         return obj
 
-    def __eq__(self, other):
+    def __eq__(self, other: object) -> bool:
         if not isinstance(other, JWS):
             return False
         try:
@@ -712,13 +716,13 @@ class JWS:
         except Exception:  # pylint: disable=broad-except
             return self.objects == other.objects
 
-    def __str__(self):
+    def __str__(self) -> str:
         try:
             return self.serialize()
         except Exception:  # pylint: disable=broad-except
             return self.__repr__()
 
-    def __repr__(self):
+    def __repr__(self) -> str:
         try:
             return f'JWS.from_json_token("{self.serialize()}")'
         except Exception:  # pylint: disable=broad-except
