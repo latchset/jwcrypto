@@ -739,7 +739,7 @@ class JWT:
         # now deserialize and also decrypt/verify (or raise) if we
         # have a key
         self.token.deserialize(jwt, None)
-        if key:
+        if key is not None:
             self.validate(key)
 
     def serialize(self, compact=True):

@@ -1564,6 +1564,8 @@ class TestJWS(unittest.TestCase):
         s4 = jws.JWS()
         with self.assertRaises(JWKeyNotFound):
             s4.deserialize(s3.serialize(), ks)
+        with self.assertRaises(jws.InvalidJWSOperation):
+            _ = s4.payload
 
     def test_multiple_signatures_keyset(self):
         ks = jwk.JWKSet()
@@ -1600,6 +1602,8 @@ class TestJWS(unittest.TestCase):
         s3 = jws.JWS()
         with self.assertRaises(JWKeyNotFound):
             s3.deserialize(serialized, ks_swapped)
+        with self.assertRaises(jws.InvalidJWSOperation):
+            _ = s3.payload
 
     def test_max_signatures(self):
         key = jwk.JWK.generate(kty='oct', size=256)
@@ -2076,6 +2080,8 @@ class TestJWE(unittest.TestCase):
         e4 = jwe.JWE()
         with self.assertRaises(JWKeyNotFound):
             e4.deserialize(e3.serialize(), ks)
+        with self.assertRaises(jwe.InvalidJWEOperation):
+            _ = e4.payload
 
     def test_multiple_recipients_keyset(self):
         ks = jwk.JWKSet()
@@ -2118,6 +2124,8 @@ class TestJWE(unittest.TestCase):
         e3 = jwe.JWE()
         with self.assertRaises(JWKeyNotFound):
             e3.deserialize(serialized, ks_swapped)
+        with self.assertRaises(jwe.InvalidJWEOperation):
+            _ = e3.payload
 
     def test_serialize_not_flattened(self):
         # JWE with flattened=False adds recipients in objects and in serialized
@@ -2507,6 +2515,11 @@ class TestJWT(unittest.TestCase):
         keyset.add(key)
         jwt.JWT(jwt=token, key=keyset, algs=jwe_algs_and_rsa1_5,
                 check_claims={'exp': 1300819380})
+
+        # try with empty Key set
+        self.assertRaises(jwt.JWTMissingKey, jwt.JWT, jwt=token,
+                          key=jwk.JWKSet(), algs=jwe_algs_and_rsa1_5,
+                          check_claims={'exp': 1300819380})
 
     def test_decrypt_keyset_dup_kid(self):
         keyset = jwk.JWKSet.from_json(json_encode(PrivateKeys))

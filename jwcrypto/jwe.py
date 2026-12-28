@@ -555,7 +555,7 @@ class JWE:
         except Exception as e:  # pylint: disable=broad-except
             raise InvalidJWEData('Invalid format', repr(e)) from e
 
-        if key:
+        if key is not None:
             self.decrypt(key)
 
     @property
