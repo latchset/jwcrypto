@@ -1,10 +1,13 @@
 # Copyright (C) 2015  JWCrypto Project Contributors - see LICENSE file
 
+from __future__ import annotations
+
 import math
 import os
 from binascii import hexlify, unhexlify
 from collections import namedtuple
 from enum import Enum
+from typing import Any, Dict, Iterator, List, Mapping, Optional, Union
 
 from cryptography import x509
 from cryptography.hazmat.backends import default_backend
@@ -291,11 +294,11 @@ class InvalidJWKType(JWException):
     This exception is raised when an invalid parameter type is used.
     """
 
-    def __init__(self, value=None):
+    def __init__(self, value: Any = None) -> None:
         super(InvalidJWKType, self).__init__()
         self.value = value
 
-    def __str__(self):
+    def __str__(self) -> str:
         return 'Unknown type "%s", valid types are: %s' % (
             self.value, list(JWKTypesRegistry.keys()))
 
@@ -325,7 +328,7 @@ class InvalidJWKUsage(JWException):
     based on the key type and declared usage constraints.
     """
 
-    def __init__(self, use, value):
+    def __init__(self, use: str, value: Any) -> None:
         super(InvalidJWKUsage, self).__init__()
         self.value = value
         self.use = use
@@ -350,7 +353,7 @@ class InvalidJWKOperation(JWException):
     based on the key type and declared usage constraints.
     """
 
-    def __init__(self, operation, values):
+    def __init__(self, operation: Optional[str], values: Optional[List[str]]) -> None:
         super(InvalidJWKOperation, self).__init__()
         self.op = operation
         self.values = values
@@ -399,7 +402,7 @@ class JWK(dict):
     as arguments of the initialization function.
     """
 
-    def __init__(self, **kwargs):
+    def __init__(self, **kwargs: Any) -> None:
         r"""Creates a new JWK object.
 
         The function arguments must be valid parameters as defined in the
@@ -442,7 +445,7 @@ class JWK(dict):
             self.import_key(**kwargs)
 
     @classmethod
-    def generate(cls, **kwargs):
+    def generate(cls, **kwargs: Any) -> 'JWK':
         obj = cls()
         kty = None
         try:
@@ -453,7 +456,7 @@ class JWK(dict):
         gen(kwargs)
         return obj
 
-    def generate_key(self, **params):
+    def generate_key(self, **params: Any) -> None:
         kty = None
         try:
             kty = params.pop('generate')
@@ -716,7 +719,7 @@ class JWK(dict):
         )
         self.import_key(**params)
 
-    def import_key(self, **kwargs):
+    def import_key(self, **kwargs: Any) -> None:
         if len(self) > 0:
             raise InvalidJWKValue(
                 'Cannot import a key into a non-empty JWK object')
@@ -875,7 +878,7 @@ class JWK(dict):
         self.update(newkey)
 
     @classmethod
-    def from_json(cls, key):
+    def from_json(cls, key: Union[str, Dict[str, Any]]) -> 'JWK':
         """Creates a RFC 7517 JWK from the standard JSON format.
 
         :param key: The RFC 7517 representation of a JWK.
@@ -893,7 +896,7 @@ class JWK(dict):
             raise InvalidJWKValue from e
         return obj
 
-    def export(self, private_key=True, as_dict=False):
+    def export(self, private_key: bool = True, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
         """Exports the key in the standard JSON format.
         Exports the key regardless of type, if private_key is False
         and the key is_symmetric an exception is raised.
@@ -913,7 +916,7 @@ class JWK(dict):
 
         return self.export_public(as_dict)
 
-    def export_public(self, as_dict=False):
+    def export_public(self, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
         """Exports the public key in the standard JSON format.
         It fails if one is not available like when this function
         is called on a symmetric key.
@@ -952,7 +955,7 @@ class JWK(dict):
             return d
         return json_encode(d)
 
-    def export_private(self, as_dict=False):
+    def export_private(self, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
         """Export the private key in the standard JSON format.
         It fails for a JWK that has only a public key or is symmetric.
 
@@ -967,17 +970,17 @@ class JWK(dict):
             return self._export_all(as_dict)
         raise InvalidJWKType("No private key available")
 
-    def export_symmetric(self, as_dict=False):
+    def export_symmetric(self, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
         if self.is_symmetric:
             return self._export_all(as_dict)
         raise InvalidJWKType("Not a symmetric key")
 
-    def public(self):
+    def public(self) -> 'JWK':
         pub = self._public_params()
         return JWK(**pub)
 
     @property
-    def has_public(self):
+    def has_public(self) -> bool:
         """Whether this JWK has an asymmetric Public key value."""
         if self.is_symmetric:
             return False
@@ -988,7 +991,7 @@ class JWK(dict):
         return False
 
     @property
-    def has_private(self):
+    def has_private(self) -> bool:
         """Whether this JWK has an asymmetric Private key value."""
         if self.is_symmetric:
             return False
@@ -999,7 +1002,7 @@ class JWK(dict):
         return False
 
     @property
-    def is_symmetric(self):
+    def is_symmetric(self) -> bool:
         """Whether this JWK is a symmetric key."""
         return self.get('kty') == 'oct'
 
@@ -1195,7 +1198,7 @@ class JWK(dict):
         else:
             raise NotImplementedError
 
-    def get_op_key(self, operation=None, arg=None):
+    def get_op_key(self, operation: Optional[str] = None, arg: Any = None) -> Any:
         """Get the key object associated to the requested operation.
         For example the public RSA key for the 'verify' operation or
         the private EC key for the 'decrypt' operation.
@@ -1270,7 +1273,7 @@ class JWK(dict):
             kid = self.thumbprint()
         self.__setitem__('kid', kid)
 
-    def import_from_pem(self, data, password=None, kid=None):
+    def import_from_pem(self, data: Union[bytes, str], password: Optional[Union[bytes, str]] = None, kid: Optional[str] = None) -> None:
         """Imports a key from data loaded from a PEM file.
         The key may be encrypted with a password.
         Private keys (PKCS#8 format), public keys, and X509 certificate's
@@ -1303,7 +1306,7 @@ class JWK(dict):
 
         self.import_from_pyca(key, kid=kid)
 
-    def export_to_pem(self, private_key=False, password=False):
+    def export_to_pem(self, private_key: bool = False, password: Optional[bytes] = False) -> bytes:
         """Exports keys to a data buffer suitable to be stored as a PEM file.
         Either the public or the private key can be exported to a PEM file.
         For private keys the PKCS#8 format is used. If a password is provided
@@ -1363,7 +1366,7 @@ class JWK(dict):
         obj.import_from_pem(data, password)
         return obj
 
-    def thumbprint(self, hashalg=hashes.SHA256()):
+    def thumbprint(self, hashalg: hashes.HashAlgorithm = hashes.SHA256()) -> str:
         """Returns the key thumbprint as specified by RFC 7638.
 
         :param hashalg: A hash function (defaults to SHA256)
@@ -1383,7 +1386,7 @@ class JWK(dict):
         digest.update(bytes(json_encode(t).encode('utf8')))
         return base64url_encode(digest.finalize())
 
-    def thumbprint_uri(self, hname='sha-256'):
+    def thumbprint_uri(self, hname: str = 'sha-256') -> str:
         """Returns the key thumbprint URI as specified by RFC 9278.
 
         :param hname: A hash function name as specified in IANA's
@@ -1477,7 +1480,7 @@ class JWK(dict):
         for k, v in dict(*args, **kwargs).items():
             self.__setitem__(k, v)
 
-    def setdefault(self, key, default=None):
+    def setdefault(self, key: str, default: Any = None) -> Any:
         if key not in self.keys():
             self.__setitem__(key, default)
         return self.get(key)
@@ -1565,7 +1568,7 @@ class JWK(dict):
 
 class _JWKkeys(set):
 
-    def add(self, elem):
+    def add(self, elem: JWK) -> None:
         """Adds a JWK object to the set
 
         :param elem: the JWK object to add.
@@ -1585,21 +1588,21 @@ class JWKSet(dict):
     The 'keys' attribute accepts only :class:`jwcrypto.jwk.JWK` elements.
     """
 
-    def __init__(self, *args, **kwargs):
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
         super(JWKSet, self).__init__()
         super(JWKSet, self).__setitem__('keys', _JWKkeys())
         self.update(*args, **kwargs)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         return self['keys'].__iter__()
 
-    def __contains__(self, key):
+    def __contains__(self, key: object) -> bool:
         return self['keys'].__contains__(key)
 
-    def __len__(self):
+    def __len__(self) -> int:
         return len(self['keys'])
 
-    def __setitem__(self, key, val):
+    def __setitem__(self, key: str, val: Any) -> None:
         if key == 'keys' and not isinstance(val, _JWKkeys):
             self['keys'].add(val)
         else:
@@ -1621,7 +1624,7 @@ class JWKSet(dict):
     def add(self, elem):
         self['keys'].add(elem)
 
-    def export(self, private_keys=True, as_dict=False):
+    def export(self, private_keys: bool = True, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
         """Exports a RFC 7517 key set.
            Exports as json by default, or as dict if requested.
 
@@ -1647,7 +1650,7 @@ class JWKSet(dict):
             return exp_dict
         return json_encode(exp_dict)
 
-    def import_keyset(self, keyset):
+    def import_keyset(self, keyset: Union[str, Dict[str, Any]]) -> None:
         """Imports a RFC 7517 key set using the standard JSON format.
 
         :param keyset: The RFC 7517 representation of a JOSE key set.
@@ -1689,7 +1692,7 @@ class JWKSet(dict):
         obj.import_keyset(keyset)
         return obj
 
-    def get_key(self, kid):
+    def get_key(self, kid: str) -> JWK:
         """Gets a key from the set.
         :param kid: the 'kid' key identifier.
 
@@ -1705,7 +1708,7 @@ class JWKSet(dict):
         except IndexError:
             return None
 
-    def get_keys(self, kid):
+    def get_keys(self, kid: str) -> list[JWK]:
         """Gets keys from the set with matching kid.
         :param kid: the 'kid' key identifier.
 

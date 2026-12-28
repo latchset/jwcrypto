@@ -1,5 +1,9 @@
 # Copyright (C) 2015  JWCrypto Project Contributors - see LICENSE file
 
+from __future__ import annotations
+
+from typing import Any, Dict, List, Optional, Union
+
 import copy
 import time
 import uuid
@@ -43,7 +47,7 @@ class JWTExpired(JWException):
     This exception is raised when a token is expired according to its claims.
     """
 
-    def __init__(self, message=None, exception=None):
+    def __init__(self, message: Optional[str] = None, exception: Optional[Exception] = None) -> None:
         msg = None
         if message:
             msg = str(message)
@@ -166,9 +170,9 @@ class JWT:
     This object represent a generic token.
     """
 
-    def __init__(self, header=None, claims=None, jwt=None, key=None,
-                 algs=None, default_claims=None, check_claims=None,
-                 expected_type=None, strict_serialization=False):
+    def __init__(self, header: Optional[Union[Dict[str, Any], str]] = None, claims: Optional[Union[Dict[str, Any], str]] = None, jwt: Optional[str] = None, key: Optional[Union[JWK, JWKSet]] = None,
+                 algs: Optional[List[str]] = None, default_claims: Optional[Dict[str, Any]] = None, check_claims: Optional[Dict[str, Any]] = None,
+                 expected_type: Optional[str] = None, strict_serialization: bool = False) -> None:
         """Creates a JWT object.
 
         :param header: A dict or a JSON string with the JWT Header data.
@@ -246,13 +250,13 @@ class JWT:
             self.deserialize(jwt, key)
 
     @property
-    def header(self):
+    def header(self) -> Optional[str]:
         if self._header is None:
             raise KeyError("'header' not set")
         return self._header
 
     @header.setter
-    def header(self, h):
+    def header(self, h: Optional[Union[Dict[str, Any], str]]) -> None:
         if isinstance(h, dict):
             eh = json_encode(h)
         else:
@@ -265,13 +269,13 @@ class JWT:
         self._header = eh
 
     @property
-    def claims(self):
+    def claims(self) -> Optional[str]:
         if self._claims is None:
             raise KeyError("'claims' not set")
         return self._claims
 
     @claims.setter
-    def claims(self, data):
+    def claims(self, data: Optional[Union[Dict[str, Any], str]]) -> None:
         if not isinstance(data, dict):
             if not self._reg_claims:
                 # no default_claims, can return immediately
@@ -287,30 +291,30 @@ class JWT:
         self._claims = json_encode(data)
 
     @property
-    def token(self):
+    def token(self) -> Optional[Union[JWS, JWE]]:
         return self._token
 
     @token.setter
-    def token(self, t):
+    def token(self, t: Optional[Union[JWS, JWE]]) -> None:
         if isinstance(t, JWS) or isinstance(t, JWE) or isinstance(t, JWT):
             self._token = t
         else:
             raise TypeError("Invalid token type, must be one of JWS,JWE,JWT")
 
     @property
-    def leeway(self):
+    def leeway(self) -> int:
         return self._leeway
 
     @leeway.setter
-    def leeway(self, lwy):
+    def leeway(self, lwy: int) -> None:
         self._leeway = int(lwy)
 
     @property
-    def validity(self):
+    def validity(self) -> Optional[Union[int, float]]:
         return self._validity
 
     @validity.setter
-    def validity(self, v):
+    def validity(self, v: Optional[Union[int, float]]) -> None:
         self._validity = int(v)
 
     def _expected_type_heuristics(self, key=None):
@@ -386,7 +390,7 @@ class JWT:
         return self._expected_type
 
     @property
-    def expected_type(self):
+    def expected_type(self) -> Optional[str]:
         if self._expected_type is not None:
             return self._expected_type
 
@@ -397,7 +401,7 @@ class JWT:
         return self._expected_type_heuristics()
 
     @expected_type.setter
-    def expected_type(self, v):
+    def expected_type(self, v: Optional[str]) -> None:
         if v in ["JWS", "JWE"]:
             self._expected_type = v
         else:
@@ -615,7 +619,7 @@ class JWT:
         else:
             return 'application/' + lc
 
-    def make_signed_token(self, key):
+    def make_signed_token(self, key: Union[JWK, JWKSet]) -> None:
         """Signs the payload.
 
         Creates a JWS token with the header as the JWS protected header and
@@ -632,7 +636,7 @@ class JWT:
         self.token = t
         self._expected_type = "JWS"
 
-    def make_encrypted_token(self, key):
+    def make_encrypted_token(self, key: JWK) -> None:
         """Encrypts the payload.
 
         Creates a JWE token with the header as the JWE protected header and
@@ -649,7 +653,7 @@ class JWT:
         self.token = t
         self._expected_type = "JWE"
 
-    def validate(self, key):
+    def validate(self, key: Union[JWK, JWKSet]) -> None:
         """Validate a JWT token that was deserialized w/o providing a key
 
         :param key: A (:class:`jwcrypto.jwk.JWK`) verification or
@@ -695,7 +699,7 @@ class JWT:
         self._claims = self._check_provided_claims(payload)
 
     @staticmethod
-    def _is_json_serialization(jwt):
+    def _is_json_serialization(jwt: Union[str, bytes]) -> bool:
         # The JWS/JWE Compact Serialization is a sequence of base64url
         # encoded parts joined by dots, so it never decodes as a JSON
         # object. The JWS/JWE JSON Serialization always is a JSON object.
@@ -706,7 +710,7 @@ class JWT:
         except ValueError:
             return False
 
-    def deserialize(self, jwt, key=None):
+    def deserialize(self, jwt: Union[str, bytes], key: Optional[Union[JWK, JWKSet]] = None) -> None:
         """Deserialize a JWT token.
 
         NOTE: Destroys any current status and tries to import the raw
@@ -745,7 +749,7 @@ class JWT:
         if key is not None:
             self.validate(key)
 
-    def serialize(self, compact=True):
+    def serialize(self, compact: bool = True) -> str:
         """Serializes the object into a JWS token.
 
         :param compact(boolean): must be True.

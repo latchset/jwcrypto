@@ -1,23 +1,26 @@
 # Copyright (C) 2015 JWCrypto Project Contributors - see LICENSE file
 
+from __future__ import annotations
+
 import copy
 import json
 from base64 import urlsafe_b64decode, urlsafe_b64encode
 from collections import namedtuple
-from collections.abc import MutableMapping
+from collections.abc import Iterator, MutableMapping
+from typing import Any, Dict, List, Optional, Tuple, Union
 
 # Padding stripping versions as described in
 # RFC 7515 Appendix C
 
 
-def base64url_encode(payload):
+def base64url_encode(payload: Union[bytes, str]) -> str:
     if not isinstance(payload, bytes):
         payload = payload.encode('utf-8')
     encode = urlsafe_b64encode(payload)
     return encode.decode('utf-8').rstrip('=')
 
 
-def base64url_decode(payload):
+def base64url_decode(payload: str) -> bytes:
     size = len(payload) % 4
     if size == 2:
         padded = payload + '=='
@@ -35,7 +38,7 @@ def base64url_decode(payload):
 
 # JSON encoding/decoding helpers with good defaults
 
-def json_encode(string):
+def json_encode(string: Any) -> str:
     if isinstance(string, bytes):
         string = string.decode('utf-8')
     return json.dumps(string, separators=(',', ':'), sort_keys=True)
@@ -45,8 +48,8 @@ class InvalidJSONData(ValueError):
     """Raised when JSON data is invalid, e.g. duplicate keys."""
 
 
-def _object_without_duplicates(pairs):
-    obj = {}
+def _object_without_duplicates(pairs: List[Tuple[str, Any]]) -> Dict[str, Any]:
+    obj: Dict[str, Any] = {}
     for key, value in pairs:
         if key in obj:
             raise InvalidJSONData(
@@ -55,7 +58,7 @@ def _object_without_duplicates(pairs):
     return obj
 
 
-def json_decode(string):
+def json_decode(string: Union[str, bytes]) -> Any:
     if isinstance(string, bytes):
         string = string.decode('utf-8')
     return json.loads(
@@ -67,7 +70,7 @@ class JWException(Exception):
 
 
 class InvalidJWAAlgorithm(JWException):
-    def __init__(self, message=None):
+    def __init__(self, message: Optional[str] = None) -> None:
         msg = 'Invalid JWA Algorithm name'
         if message:
             msg += ' (%s)' % message
@@ -81,7 +84,7 @@ class InvalidCEKeyLength(JWException):
     the required length.
     """
 
-    def __init__(self, expected, obtained):
+    def __init__(self, expected: int, obtained: int) -> None:
         msg = 'Expected key of length %d bits, got %d' % (expected, obtained)
         super(InvalidCEKeyLength, self).__init__(msg)
 
@@ -93,7 +96,8 @@ class InvalidJWEData(JWException):
     improperly formatted.
     """
 
-    def __init__(self, message=None, exception=None):
+    def __init__(self, message: Optional[str] = None,
+                 exception: Optional[Exception] = None) -> None:
         msg = None
         if message:
             msg = message
@@ -111,7 +115,8 @@ class InvalidJWSEHeader(JWException):
     improperly formatted.
     """
 
-    def __init__(self, message=None, exception=None):
+    def __init__(self, message: Optional[str] = None,
+                 exception: Optional[Exception] = None) -> None:
         msg = message if message else 'Unknown Header Verification Failure'
         if exception:
             msg += ' {%s}' % str(exception)
@@ -125,7 +130,8 @@ class InvalidJWEOperation(JWException):
     be execute due to unsatisfied conditions.
     """
 
-    def __init__(self, message=None, exception=None):
+    def __init__(self, message: Optional[str] = None,
+                 exception: Optional[Exception] = None) -> None:
         msg = None
         if message:
             msg = message
@@ -143,7 +149,7 @@ class InvalidJWEKeyType(JWException):
     the type required by the specified algorithm.
     """
 
-    def __init__(self, expected, obtained):
+    def __init__(self, expected: str, obtained: str) -> None:
         msg = 'Expected key type %s, got %s' % (expected, obtained)
         super(InvalidJWEKeyType, self).__init__(msg)
 
@@ -155,7 +161,7 @@ class InvalidJWEKeyLength(JWException):
     the length required by the specified algorithm.
     """
 
-    def __init__(self, expected, obtained):
+    def __init__(self, expected: int, obtained: int) -> None:
         msg = 'Expected key of length %d, got %d' % (expected, obtained)
         super(InvalidJWEKeyLength, self).__init__(msg)
 
@@ -167,7 +173,8 @@ class InvalidJWSERegOperation(JWException):
     Signature or Encryption header to the Registry.
     """
 
-    def __init__(self, message=None, exception=None):
+    def __init__(self, message: Optional[str] = None,
+                 exception: Optional[Exception] = None) -> None:
         msg = None
         if message:
             msg = message
@@ -186,7 +193,7 @@ class JWKeyNotFound(JWException):
     the operation is not found.
     """
 
-    def __init__(self, message=None):
+    def __init__(self, message: Optional[str] = None) -> None:
         if message:
             msg = message
         else:
@@ -202,11 +209,11 @@ JWSEHeaderParameter = namedtuple('Parameter',
                                  'description mustprotect supported check_fn')
 
 
-class JWSEHeaderRegistry(MutableMapping):
-    def __init__(self, init_registry=None):
+class JWSEHeaderRegistry(MutableMapping[str, Any]):
+    def __init__(self, init_registry: Optional[Dict[str, Any]] = None) -> None:
         if init_registry:
             if isinstance(init_registry, dict):
-                self._registry = copy.deepcopy(init_registry)
+                self._registry: Dict[str, Any] = copy.deepcopy(init_registry)
             else:
                 raise InvalidJWSERegOperation('Unknown input type')
         else:
@@ -214,7 +221,7 @@ class JWSEHeaderRegistry(MutableMapping):
 
         MutableMapping.__init__(self)
 
-    def check_header(self, h, value):
+    def check_header(self, h: str, value: object) -> bool:
         if h not in self._registry:
             raise InvalidJWSERegOperation('No header "%s" found in registry'
                                           % h)
@@ -225,13 +232,13 @@ class JWSEHeaderRegistry(MutableMapping):
         else:
             return param.check_fn(value)
 
-    def __getitem__(self, key):
+    def __getitem__(self, key: str) -> Any:
         return self._registry.__getitem__(key)
 
-    def __iter__(self):
+    def __iter__(self) -> Iterator[str]:
         return self._registry.__iter__()
 
-    def __delitem__(self, key):
+    def __delitem__(self, key: str) -> None:
         if self._registry[key].mustprotect or \
            self._registry[key].supported:
             raise InvalidJWSERegOperation('Unable to delete protected or '
@@ -239,7 +246,7 @@ class JWSEHeaderRegistry(MutableMapping):
         else:
             self._registry.__delitem__(key)
 
-    def __setitem__(self, h, jwse_header_param):
+    def __setitem__(self, h: str, jwse_header_param: Any) -> None:
         # Check if a header is not supported
         if h in self._registry:
             p = self._registry[h]
@@ -254,11 +261,14 @@ class JWSEHeaderRegistry(MutableMapping):
 
         self._registry[h] = jwse_header_param
 
-    def __len__(self):
+    def __len__(self) -> int:
         return self._registry.__len__()
 
 
-def merge_headers(protected, *unprotected, registry=None):
+def merge_headers(protected: Optional[Dict[str, Any]],
+                  *unprotected: Optional[Dict[str, Any]],
+                  registry: Optional[JWSEHeaderRegistry] = None
+                  ) -> Dict[str, Any]:
     """Merges protected and unprotected headers and checks for duplicates.
 
     :param protected: A dict representing the protected header (or None).
@@ -288,7 +298,9 @@ def merge_headers(protected, *unprotected, registry=None):
     return merged
 
 
-def check_crit(merged, protected, registry=None):
+def check_crit(merged: Optional[Dict[str, Any]],
+               protected: Optional[Dict[str, Any]],
+               registry: Optional[JWSEHeaderRegistry] = None) -> None:
     """Validates the 'crit' header according to RFC 7515 / RFC 7516.
 
     :param merged: A dict with the merged headers.
@@ -327,7 +339,9 @@ def check_crit(merged, protected, registry=None):
             raise InvalidJWSEHeader('Missing critical header "%s"' % k)
 
 
-def validate_headers(merged, registry=None, target=None):
+def validate_headers(merged: Optional[Dict[str, Any]],
+                     registry: Optional[JWSEHeaderRegistry] = None,
+                     target: object = None) -> None:
     """Validates merged headers using registry check callbacks.
 
     :param merged: A dict with the merged headers.
@@ -348,8 +362,12 @@ def validate_headers(merged, registry=None, target=None):
                     raise InvalidJWSEHeader('Failed header check')
 
 
-def merge_and_check_headers(protected, *unprotected, registry=None,
-                            target=None):
+def merge_and_check_headers(
+    protected: Optional[Dict[str, Any]],
+    *unprotected: Optional[Dict[str, Any]],
+    registry: Optional[JWSEHeaderRegistry] = None,
+    target: object = None,
+) -> Dict[str, Any]:
     """Merges headers and runs critical and registry validation."""
     merged = merge_headers(protected, *unprotected, registry=registry)
     check_crit(merged, protected=protected, registry=registry)
