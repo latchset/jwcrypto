@@ -472,7 +472,7 @@ class JWS:
         except Exception as e:  # pylint: disable=broad-except
             raise InvalidJWSObject('Invalid format') from e
 
-        if key:
+        if key is not None:
             self.verify(key, alg)
 
     def add_signature(self, key, alg=None, protected=None, header=None):
