@@ -767,11 +767,12 @@ class _Direct(_RawKeyMgmt, JWAAlgorithm):
 
     def wrap(self, key, bitsize, cek, headers):
         self._check_key(key)
-        if cek:
-            return (cek, None)
         k = base64url_decode(key.get_op_key('encrypt'))
         if _bitsize(k) != bitsize:
             raise InvalidCEKeyLength(bitsize, _bitsize(k))
+        if cek and not constant_time.bytes_eq(cek, k):
+            raise InvalidJWEOperation(
+                '"dir" key does not match the existing CEK')
         return {'cek': k}
 
     def unwrap(self, key, bitsize, ek, headers):
