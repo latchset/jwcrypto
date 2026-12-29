@@ -308,9 +308,15 @@ def check_crit(merged, protected, registry=None):
     if protected is None or 'crit' not in protected:
         raise InvalidJWSEHeader('"crit" must be protected')
 
+    seen = set()
     for k in crit:
         if not isinstance(k, str):
             raise InvalidJWSEHeader('Critical header name must be a string')
+        if k == 'crit':
+            raise InvalidJWSEHeader('"crit" must not include itself')
+        if k in seen:
+            raise InvalidJWSEHeader('Duplicate critical header: "%s"' % k)
+        seen.add(k)
         if registry is not None:
             if k not in registry:
                 raise InvalidJWSEHeader('Unknown critical header: "%s"' % k)
