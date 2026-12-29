@@ -494,6 +494,21 @@ class TestJWK(unittest.TestCase):
             key = jwk.JWK.generate(kty='OKP', crv=crv)
             self.assertEqual(key['crv'], crv)
 
+    def test_generate_cross_type_curve(self):
+        for crv in ('Ed25519', 'Ed448', 'X25519', 'X448'):
+            with self.assertRaises(jwk.InvalidJWKValue):
+                jwk.JWK.generate(kty='EC', crv=crv)
+        for crv in ('P-256', 'P-384', 'P-521', 'secp256k1',
+                    'BP-256', 'BP-384', 'BP-512'):
+            with self.assertRaises(jwk.InvalidJWKValue):
+                jwk.JWK.generate(kty='OKP', crv=crv)
+
+        key = jwk.JWK.generate(kty='EC', crv='P-256')
+        exported = key.export(as_dict=True)
+        exported['crv'] = 'Ed25519'
+        with self.assertRaises(jwk.InvalidJWKValue):
+            jwk.JWK(**exported)
+
     def test_import_pyca_keys(self):
         rsa1 = rsa.generate_private_key(65537, 1024, default_backend())
         krsa1 = jwk.JWK.from_pyca(rsa1)
