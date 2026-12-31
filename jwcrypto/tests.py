@@ -3486,6 +3486,41 @@ class TestUnencodedPayload(unittest.TestCase):
             s.add_signature(jwk.JWK(**SymmetricKeys['keys'][1]),
                             protected=rfc7797_u_header)
 
+    def test_deserialize_mixed_b64_signatures(self):
+        key = jwk.JWK(**SymmetricKeys['keys'][1])
+
+        def signature(protected):
+            s = jws.JWS(b'hello')
+            s.add_signature(key, protected=protected)
+            token = json_decode(s.serialize())
+            return {'protected': token['protected'],
+                    'signature': token['signature']}
+
+        encoded = signature(rfc7797_e_header)
+        explicit = signature('{"alg":"HS256","b64":true,'
+                             '"crit":["b64"]}')
+        unencoded = signature(rfc7797_u_header)
+        payload = base64url_encode(b'hello')
+
+        # An absent "b64" header and an explicit "b64": true both
+        # mean the payload is encoded, in either order.
+        for signatures in ([encoded, explicit], [explicit, encoded]):
+            token = json_encode({'payload': payload,
+                                 'signatures': signatures})
+            check = jws.JWS()
+            check.deserialize(token, key)
+            self.assertTrue(check.is_valid)
+            self.assertEqual(check.payload, b'hello')
+
+        # Mixing encoded and unencoded payload signatures is
+        # rejected in either order.
+        for signatures in ([encoded, unencoded],
+                           [unencoded, encoded]):
+            token = json_encode({'payload': payload,
+                                 'signatures': signatures})
+            with self.assertRaises(jws.InvalidJWSObject):
+                jws.JWS().deserialize(token)
+
 
 class TestOverloadedOperators(unittest.TestCase):
 

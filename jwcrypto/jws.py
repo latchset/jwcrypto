@@ -391,21 +391,18 @@ class JWS:
         return o
 
     def _deserialize_b64(self, o, protected):
+        # An absent "b64" header means the payload is encoded, the
+        # same as an explicit "b64": true (RFC 7797 Section 3).
         if protected is None:
-            b64n = None
+            b64n = True
         else:
             p = json_decode(protected)
-            b64n = p.get('b64')
-            if b64n is not None:
-                if not isinstance(b64n, bool):
-                    raise InvalidJWSObject('b64 header must be boolean')
-        b64 = o.get('b64')
-        if b64 == b64n:
-            return
-        elif b64 is None:
-            o['b64'] = b64n
-        else:
+            b64n = p.get('b64', True)
+            if not isinstance(b64n, bool):
+                raise InvalidJWSObject('b64 header must be boolean')
+        if 'b64' in o and o['b64'] != b64n:
             raise InvalidJWSObject('conflicting b64 values')
+        o['b64'] = b64n
 
     def deserialize(self, raw_jws, key=None, alg=None):
         """Deserialize a JWS token.
