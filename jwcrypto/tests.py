@@ -2735,6 +2735,21 @@ class TestJWT(unittest.TestCase):
         self.assertRaises(jwt.JWTExpired, jwt.JWT, key=key,
                           jwt=sertok, check_claims={"exp": float('inf')})
 
+    def test_claim_nan_rejected(self):
+        key = jwk.JWK(generate='oct', size=256)
+        token = jwt.JWT(header={"alg": "HS256"}, claims={"exp": 1300819380})
+        token.make_signed_token(key)
+        sertok = token.serialize()
+        for name in ['exp', 'nbf', 'iat']:
+            self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,
+                              jwt=sertok, check_claims={name: float('nan')})
+        for name in ['exp', 'nbf', 'iat']:
+            token = jwt.JWT(header={"alg": "HS256"},
+                            claims={name: float('nan')})
+            token.make_signed_token(key)
+            self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,
+                              jwt=token.serialize())
+
     def test_claim_float_payload(self):
         claims = {
             "exp": 1300819380.5,
