@@ -3962,3 +3962,26 @@ class TestBase64URL(unittest.TestCase):
             jwk.JWK(kty='oct', k='secret')
         with self.assertRaises(jwk.InvalidJWKValue):
             jwk.JWK(kty='oct', k='AQ==')
+
+
+class TestJWEDirectRecipient(unittest.TestCase):
+
+    def test_dir_second_recipient(self):
+        key = jwk.JWK(kty='oct', k=base64url_encode(b'\x00' * 16))
+        other = jwk.JWK(kty='oct', k=base64url_encode(b'\x01' * 16))
+        token = jwe.JWE(b'hello',
+                        protected={'alg': 'dir', 'enc': 'A128GCM'},
+                        flattened=False)
+        token.add_recipient(key)
+        # A second "dir" recipient with the same key used to crash
+        # with a TypeError, as wrap() returned a tuple, not a dict.
+        token.add_recipient(key)
+
+        decrypted = jwe.JWE()
+        decrypted.deserialize(token.serialize(), key)
+        self.assertEqual(decrypted.payload, b'hello')
+
+        # A "dir" recipient whose key is not the existing CEK can
+        # never decrypt, so it must be rejected instead of added.
+        with self.assertRaises(jwe.InvalidJWEOperation):
+            token.add_recipient(other)
