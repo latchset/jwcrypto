@@ -738,11 +738,20 @@ class TestJWK(unittest.TestCase):
             jwk.JWKSet.from_json(malformed)
 
         # A set whose JSON itself is broken reports the parse error.
-        for data in ('{"keys": [', {'keys': []}):
+        for data in ('{"keys": [', {'keys': []}, None):
             with self.assertRaises(jwk.InvalidJWKValue) as cm:
                 jwk.JWKSet.from_json(data)
             self.assertNotEqual(str(cm.exception), '',
                                 'empty message for %r' % (data, ))
+
+        # import_keyset reports the parse error directly too.
+        ks = jwk.JWKSet()
+        for data in ('{"keys": [', {'keys': []}, None):
+            with self.assertRaises(jwk.InvalidJWKValue) as cm:
+                ks.import_keyset(data)
+            self.assertNotEqual(
+                str(cm.exception), '',
+                'empty message for %r' % (data, ))
 
         # import_key itself reports a missing required member with a
         # specific exception, which is still an InvalidJWKValue
