@@ -72,9 +72,20 @@ class JWE:
     This object represent a JWE token.
     """
 
-    def __init__(self, plaintext: Optional[Union[bytes, str]] = None, protected: Optional[Union[Dict[str, Any], str]] = None, unprotected: Optional[Union[Dict[str, Any], str]] = None,
-                 aad: Optional[bytes] = None, algs: Optional[List[str]] = None, recipient: Any = None, header: Optional[Union[Dict[str, Any], str]] = None,
-                 header_registry: Optional[Dict[str, Any]] = None, flattened: bool = True) -> None:
+    def __init__(
+            self,
+            plaintext: Optional[Union[bytes, str]] = None,
+            protected: Optional[
+                Union[Dict[str, Any], str]] = None,
+            unprotected: Optional[
+                Union[Dict[str, Any], str]] = None,
+            aad: Optional[bytes] = None,
+            algs: Optional[List[str]] = None,
+            recipient: Any = None,
+            header: Optional[
+                Union[Dict[str, Any], str]] = None,
+            header_registry: Optional[Dict[str, Any]] = None,
+            flattened: bool = True) -> None:
         """Creates a JWE token.
 
         :param plaintext(bytes): An arbitrary plaintext to be encrypted.
@@ -205,7 +216,10 @@ class JWE:
         self.objects['ciphertext'] = ciphertext
         self.objects['tag'] = tag
 
-    def add_recipient(self, key: Any, header: Optional[Union[Dict[str, Any], str]] = None) -> None:
+    def add_recipient(
+            self, key: Any,
+            header: Optional[
+                Union[Dict[str, Any], str]] = None) -> None:
         """Encrypt the plaintext with the given key.
 
         :param key: A JWK key or password of appropriate type for the 'alg'

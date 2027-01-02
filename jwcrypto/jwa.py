@@ -7,7 +7,7 @@ import struct
 import warnings
 from abc import ABCMeta, abstractmethod
 from binascii import hexlify, unhexlify
-from typing import Any, Dict, List, Optional, Tuple, Union
+from typing import Any, Dict, Optional, Union
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.backends import default_backend
@@ -405,10 +405,13 @@ class _None(_RawNone, JWAAlgorithm):
 
 class _RawKeyMgmt:
 
-    def wrap(self, key: Any, bitsize: int, cek: Optional[bytes], headers: Dict[str, Any]) -> Dict[str, Any]:
+    def wrap(self, key: Any, bitsize: int,
+             cek: Optional[bytes],
+             headers: Dict[str, Any]) -> Dict[str, Any]:
         raise NotImplementedError
 
-    def unwrap(self, key: Any, bitsize: int, ek: bytes, headers: Dict[str, Any]) -> bytes:
+    def unwrap(self, key: Any, bitsize: int, ek: bytes,
+               headers: Dict[str, Any]) -> bytes:
         raise NotImplementedError
 
 
@@ -424,7 +427,9 @@ class _RSA(_RawKeyMgmt):
             raise InvalidJWEKeyType('RSA', key['kty'])
 
     # FIXME: get key size and ensure > 2048 bits
-    def wrap(self, key: Any, bitsize: int, cek: Optional[bytes], headers: Dict[str, Any]) -> Dict[str, Any]:
+    def wrap(self, key: Any, bitsize: int,
+             cek: Optional[bytes],
+             headers: Dict[str, Any]) -> Dict[str, Any]:
         self._check_key(key)
         if not cek:
             cek = _randombits(bitsize)
@@ -432,7 +437,8 @@ class _RSA(_RawKeyMgmt):
         ek = rk.encrypt(cek, self.padfn)
         return {'cek': cek, 'ek': ek}
 
-    def unwrap(self, key: Any, bitsize: int, ek: bytes, headers: Dict[str, Any]) -> bytes:
+    def unwrap(self, key: Any, bitsize: int, ek: bytes,
+               headers: Dict[str, Any]) -> bytes:
         self._check_key(key)
         rk = key.get_op_key('unwrapKey')
         cek = rk.decrypt(ek, self.padfn)
@@ -452,7 +458,8 @@ class _Rsa15(_RSA, JWAAlgorithm):
     def __init__(self):
         super(_Rsa15, self).__init__(padding.PKCS1v15())
 
-    def unwrap(self, key: Any, bitsize: int, ek: bytes, headers: Dict[str, Any]) -> bytes:
+    def unwrap(self, key: Any, bitsize: int, ek: bytes,
+               headers: Dict[str, Any]) -> bytes:
         self._check_key(key)
         # Address MMA attack by implementing RFC 3218 - 2.3.2. Random Filling
         # provides a random cek that will cause the decryption engine to
@@ -515,7 +522,9 @@ class _AesKw(_RawKeyMgmt):
             raise InvalidJWEKeyLength(self.keysize, _bitsize(rk))
         return rk
 
-    def wrap(self, key: Any, bitsize: int, cek: Optional[bytes], headers: Dict[str, Any]) -> Dict[str, Any]:
+    def wrap(self, key: Any, bitsize: int,
+             cek: Optional[bytes],
+             headers: Dict[str, Any]) -> Dict[str, Any]:
         rk = self._get_key(key, 'encrypt')
         if not cek:
             cek = _randombits(bitsize)
@@ -524,7 +533,8 @@ class _AesKw(_RawKeyMgmt):
 
         return {'cek': cek, 'ek': ek}
 
-    def unwrap(self, key: Any, bitsize: int, ek: bytes, headers: Dict[str, Any]) -> bytes:
+    def unwrap(self, key: Any, bitsize: int, ek: bytes,
+               headers: Dict[str, Any]) -> bytes:
         rk = self._get_key(key, 'decrypt')
 
         cek = aes_key_unwrap(rk, ek, default_backend())
@@ -577,7 +587,9 @@ class _AesGcmKw(_RawKeyMgmt):
             raise InvalidJWEKeyLength(self.keysize, _bitsize(rk))
         return rk
 
-    def wrap(self, key: Any, bitsize: int, cek: Optional[bytes], headers: Dict[str, Any]) -> Dict[str, Any]:
+    def wrap(self, key: Any, bitsize: int,
+             cek: Optional[bytes],
+             headers: Dict[str, Any]) -> Dict[str, Any]:
         rk = self._get_key(key, 'encrypt')
         if not cek:
             cek = _randombits(bitsize)
@@ -1360,7 +1372,8 @@ class JWA:
     }
 
     @classmethod
-    def instantiate_alg(cls, name: str, use: Optional[str] = None) -> JWAAlgorithm:
+    def instantiate_alg(cls, name: str,
+                        use: Optional[str] = None) -> JWAAlgorithm:
         alg = cls.algorithms_registry[name]
         if use is not None and alg.algorithm_use != use:
             raise KeyError

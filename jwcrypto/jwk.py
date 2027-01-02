@@ -7,7 +7,7 @@ import os
 from binascii import hexlify, unhexlify
 from collections import namedtuple
 from enum import Enum
-from typing import Any, Dict, Iterator, List, Mapping, Optional, Union
+from typing import Any, Dict, Iterator, List, Optional, Union
 
 from cryptography import x509
 from cryptography.hazmat.backends import default_backend
@@ -353,7 +353,8 @@ class InvalidJWKOperation(JWException):
     based on the key type and declared usage constraints.
     """
 
-    def __init__(self, operation: Optional[str], values: Optional[List[str]]) -> None:
+    def __init__(self, operation: Optional[str],
+                 values: Optional[List[str]]) -> None:
         super(InvalidJWKOperation, self).__init__()
         self.op = operation
         self.values = values
@@ -896,7 +897,8 @@ class JWK(dict):
             raise InvalidJWKValue from e
         return obj
 
-    def export(self, private_key: bool = True, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
+    def export(self, private_key: bool = True,
+               as_dict: bool = False) -> Union[str, Dict[str, Any]]:
         """Exports the key in the standard JSON format.
         Exports the key regardless of type, if private_key is False
         and the key is_symmetric an exception is raised.
@@ -916,7 +918,8 @@ class JWK(dict):
 
         return self.export_public(as_dict)
 
-    def export_public(self, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
+    def export_public(
+            self, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
         """Exports the public key in the standard JSON format.
         It fails if one is not available like when this function
         is called on a symmetric key.
@@ -955,7 +958,8 @@ class JWK(dict):
             return d
         return json_encode(d)
 
-    def export_private(self, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
+    def export_private(
+            self, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
         """Export the private key in the standard JSON format.
         It fails for a JWK that has only a public key or is symmetric.
 
@@ -970,7 +974,8 @@ class JWK(dict):
             return self._export_all(as_dict)
         raise InvalidJWKType("No private key available")
 
-    def export_symmetric(self, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
+    def export_symmetric(
+            self, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
         if self.is_symmetric:
             return self._export_all(as_dict)
         raise InvalidJWKType("Not a symmetric key")
@@ -1198,7 +1203,8 @@ class JWK(dict):
         else:
             raise NotImplementedError
 
-    def get_op_key(self, operation: Optional[str] = None, arg: Any = None) -> Any:
+    def get_op_key(self, operation: Optional[str] = None,
+                   arg: Any = None) -> Any:
         """Get the key object associated to the requested operation.
         For example the public RSA key for the 'verify' operation or
         the private EC key for the 'decrypt' operation.
@@ -1273,7 +1279,10 @@ class JWK(dict):
             kid = self.thumbprint()
         self.__setitem__('kid', kid)
 
-    def import_from_pem(self, data: Union[bytes, str], password: Optional[Union[bytes, str]] = None, kid: Optional[str] = None) -> None:
+    def import_from_pem(
+            self, data: Union[bytes, str],
+            password: Optional[Union[bytes, str]] = None,
+            kid: Optional[str] = None) -> None:
         """Imports a key from data loaded from a PEM file.
         The key may be encrypted with a password.
         Private keys (PKCS#8 format), public keys, and X509 certificate's
@@ -1306,7 +1315,8 @@ class JWK(dict):
 
         self.import_from_pyca(key, kid=kid)
 
-    def export_to_pem(self, private_key: bool = False, password: Optional[bytes] = False) -> bytes:
+    def export_to_pem(self, private_key: bool = False,
+                      password: Optional[bytes] = False) -> bytes:
         """Exports keys to a data buffer suitable to be stored as a PEM file.
         Either the public or the private key can be exported to a PEM file.
         For private keys the PKCS#8 format is used. If a password is provided
@@ -1366,7 +1376,9 @@ class JWK(dict):
         obj.import_from_pem(data, password)
         return obj
 
-    def thumbprint(self, hashalg: hashes.HashAlgorithm = hashes.SHA256()) -> str:
+    def thumbprint(
+            self,
+            hashalg: hashes.HashAlgorithm = hashes.SHA256()) -> str:
         """Returns the key thumbprint as specified by RFC 7638.
 
         :param hashalg: A hash function (defaults to SHA256)
@@ -1624,7 +1636,8 @@ class JWKSet(dict):
     def add(self, elem):
         self['keys'].add(elem)
 
-    def export(self, private_keys: bool = True, as_dict: bool = False) -> Union[str, Dict[str, Any]]:
+    def export(self, private_keys: bool = True,
+               as_dict: bool = False) -> Union[str, Dict[str, Any]]:
         """Exports a RFC 7517 key set.
            Exports as json by default, or as dict if requested.
 

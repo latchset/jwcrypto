@@ -47,7 +47,8 @@ class JWTExpired(JWException):
     This exception is raised when a token is expired according to its claims.
     """
 
-    def __init__(self, message: Optional[str] = None, exception: Optional[Exception] = None) -> None:
+    def __init__(self, message: Optional[str] = None,
+                 exception: Optional[Exception] = None) -> None:
         msg = None
         if message:
             msg = str(message)
@@ -170,9 +171,19 @@ class JWT:
     This object represent a generic token.
     """
 
-    def __init__(self, header: Optional[Union[Dict[str, Any], str]] = None, claims: Optional[Union[Dict[str, Any], str]] = None, jwt: Optional[str] = None, key: Optional[Union[JWK, JWKSet]] = None,
-                 algs: Optional[List[str]] = None, default_claims: Optional[Dict[str, Any]] = None, check_claims: Optional[Dict[str, Any]] = None,
-                 expected_type: Optional[str] = None, strict_serialization: bool = False) -> None:
+    def __init__(
+            self,
+            header: Optional[
+                Union[Dict[str, Any], str]] = None,
+            claims: Optional[
+                Union[Dict[str, Any], str]] = None,
+            jwt: Optional[str] = None,
+            key: Optional[Union[JWK, JWKSet]] = None,
+            algs: Optional[List[str]] = None,
+            default_claims: Optional[Dict[str, Any]] = None,
+            check_claims: Optional[Dict[str, Any]] = None,
+            expected_type: Optional[str] = None,
+            strict_serialization: bool = False) -> None:
         """Creates a JWT object.
 
         :param header: A dict or a JSON string with the JWT Header data.
@@ -710,7 +721,9 @@ class JWT:
         except ValueError:
             return False
 
-    def deserialize(self, jwt: Union[str, bytes], key: Optional[Union[JWK, JWKSet]] = None) -> None:
+    def deserialize(
+            self, jwt: Union[str, bytes],
+            key: Optional[Union[JWK, JWKSet]] = None) -> None:
         """Deserialize a JWT token.
 
         NOTE: Destroys any current status and tries to import the raw

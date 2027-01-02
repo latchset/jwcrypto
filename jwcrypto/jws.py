@@ -61,7 +61,8 @@ class InvalidJWSSignature(JWException):
     This exception is raised when a signature cannot be validated.
     """
 
-    def __init__(self, message: Optional[str] = None, exception: Optional[Exception] = None) -> None:
+    def __init__(self, message: Optional[str] = None,
+                 exception: Optional[Exception] = None) -> None:
         msg = None
         if message:
             msg = str(message)
@@ -115,7 +116,11 @@ class JWSCore:
 
     """
 
-    def __init__(self, alg: str, key: Union[JWK, JWKSet], header: Optional[Union[Dict[str, Any], str]], payload: Union[bytes, str], algs: Optional[List[str]] = None) -> None:
+    def __init__(
+            self, alg: str, key: Union[JWK, JWKSet],
+            header: Optional[Union[Dict[str, Any], str]],
+            payload: Union[bytes, str],
+            algs: Optional[List[str]] = None) -> None:
         """Core JWS token handling.
 
         :param alg: The algorithm used to produce the signature.
@@ -198,7 +203,10 @@ class JWS:
     This object represent a JWS token.
     """
 
-    def __init__(self, payload: Optional[Union[bytes, str]] = None, header_registry: Optional[Dict[str, Any]] = None) -> None:
+    def __init__(
+            self,
+            payload: Optional[Union[bytes, str]] = None,
+            header_registry: Optional[Dict[str, Any]] = None) -> None:
         """Creates a JWS object.
 
         :param payload(bytes): An arbitrary value (optional).
@@ -323,7 +331,11 @@ class JWS:
                                           ' Detached Payload provided')
         return op
 
-    def verify(self, key: Union[JWK, JWKSet], alg: Optional[Union[str, List[str]]] = None, detached_payload: Optional[Union[bytes, str]] = None) -> None:
+    def verify(
+            self, key: Union[JWK, JWKSet],
+            alg: Optional[Union[str, List[str]]] = None,
+            detached_payload: Optional[
+                Union[bytes, str]] = None) -> None:
         """Verifies a JWS token.
 
         :param key: A (:class:`jwcrypto.jwk.JWK`) verification or
@@ -408,7 +420,10 @@ class JWS:
             raise InvalidJWSObject('conflicting b64 values')
         o['b64'] = b64n
 
-    def deserialize(self, raw_jws: Union[str, bytes], key: Optional[Union[JWK, JWKSet]] = None, alg: Optional[Union[str, List[str]]] = None) -> None:
+    def deserialize(
+            self, raw_jws: Union[str, bytes],
+            key: Optional[Union[JWK, JWKSet]] = None,
+            alg: Optional[Union[str, List[str]]] = None) -> None:
         """Deserialize a JWS token.
 
         NOTE: Destroys any current status and tries to import the raw
@@ -475,7 +490,12 @@ class JWS:
         if key is not None:
             self.verify(key, alg)
 
-    def add_signature(self, key: JWK, alg: Optional[str] = None, protected: Optional[Union[Dict[str, Any], str]] = None, header: Optional[Union[Dict[str, Any], str]] = None) -> None:
+    def add_signature(
+            self, key: JWK, alg: Optional[str] = None,
+            protected: Optional[
+                Union[Dict[str, Any], str]] = None,
+            header: Optional[
+                Union[Dict[str, Any], str]] = None) -> None:
         """Adds a new signature to the object.
 
         :param key: A (:class:`jwcrypto.jwk.JWK`) key of appropriate for
