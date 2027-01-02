@@ -533,6 +533,51 @@ class TestJWK(unittest.TestCase):
         with self.assertRaises(jwk.InvalidJWKValue):
             jwk.JWK.from_json('1')
 
+    def test_jwk_from_json_reports_the_parse_error(self):
+        cases = [
+            '{"kty":"oct",',
+            '[]',
+            '',
+            b'\xff',
+            {'kty': 'oct', 'k': 'AAAA'},
+            None,
+        ]
+        for data in cases:
+            with self.assertRaises(jwk.InvalidJWKValue) as cm:
+                jwk.JWK.from_json(data)
+            self.assertNotEqual(str(cm.exception), '',
+                                'empty message for %r' % (data, ))
+
+    def test_from_password_reports_the_error(self):
+        # The same bare raise is on this path, so a password that is not
+        # a string must also say what was wrong.
+        with self.assertRaises(jwk.InvalidJWKValue) as cm:
+            jwk.JWK.from_password(12345)
+        self.assertNotEqual(str(cm.exception), '')
+
+    def test_jwkset_from_json_reports_the_parse_error(self):
+        # JWKSet.from_json goes through import_keyset, which has its own
+        # bare raise, so the wrong input type and None must say what was wrong.
+        cases = [
+            '{"keys":[',
+            {'keys': []},
+            None,
+        ]
+        for data in cases:
+            with self.assertRaises(jwk.InvalidJWKValue) as cm:
+                jwk.JWKSet.from_json(data)
+            self.assertNotEqual(str(cm.exception), '',
+                                'empty message for %r' % (data, ))
+
+        with self.assertRaises(jwk.InvalidJWKValue) as cm:
+            jwk.JWKSet().import_keyset({'keys': []})
+        self.assertNotEqual(str(cm.exception), '')
+
+    def test_jwk_from_json_keeps_the_cause(self):
+        with self.assertRaises(jwk.InvalidJWKValue) as cm:
+            jwk.JWK.from_json('{"kty":"oct",')
+        self.assertIsNotNone(cm.exception.__cause__)
+
     def test_generate_similar(self):
         key_params = [
             {
@@ -709,6 +754,13 @@ class TestJWK(unittest.TestCase):
         })
         with self.assertRaises(jwk.InvalidJWKValue):
             jwk.JWKSet.from_json(malformed)
+
+        # A set whose JSON itself is broken reports the parse error.
+        for data in ('{"keys": [', {'keys': []}):
+            with self.assertRaises(jwk.InvalidJWKValue) as cm:
+                jwk.JWKSet.from_json(data)
+            self.assertNotEqual(str(cm.exception), '',
+                                'empty message for %r' % (data, ))
 
         # import_key itself reports a missing required member with a
         # specific exception, which is still an InvalidJWKValue

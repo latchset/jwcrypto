@@ -890,7 +890,7 @@ class JWK(dict):
         except (InvalidJWKType, InvalidJWKValue):
             raise
         except Exception as e:  # pylint: disable=broad-except
-            raise InvalidJWKValue from e
+            raise InvalidJWKValue(str(e)) from e
         return obj
 
     def export(self, private_key=True, as_dict=False):
@@ -1551,7 +1551,7 @@ class JWK(dict):
         try:
             params['k'] = base64url_encode(password.encode('utf8'))
         except Exception as e:  # pylint: disable=broad-except
-            raise InvalidJWKValue from e
+            raise InvalidJWKValue(str(e)) from e
         obj.import_key(**params)
         return obj
 
@@ -1674,7 +1674,7 @@ class JWKSet(dict):
                 else:
                     self[k] = v
         except Exception as e:  # pylint: disable=broad-except
-            raise InvalidJWKValue from e
+            raise InvalidJWKValue(str(e)) from e
 
     @classmethod
     def from_json(cls, keyset):
