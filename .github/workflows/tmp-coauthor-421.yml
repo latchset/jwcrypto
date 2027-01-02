@@ -1,0 +1,57 @@
+name: tmp-coauthor-421
+on:
+  push:
+    branches: [tmp-coauthor-421-20270102]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Build replacement tests branch
+        run: |
+          git remote add upstream https://github.com/latchset/jwcrypto.git
+          git fetch upstream main
+          git checkout -B tests/numericdate-float-additional upstream/main
+          python3 - <<'PY'
+          import pathlib
+          p = pathlib.Path("jwcrypto/tests.py")
+          s = p.read_text()
+          assert "test_claim_numeric_date_float" not in s
+          s = s.replace("import copy\nimport unittest\n",
+                        "import copy\nimport time\nimport unittest\n", 1)
+          test = '''
+              def test_claim_numeric_date_float(self):
+                  # RFC 7519 section 2: NumericDate may be a
+                  # non-integer value
+                  key = jwk.JWK(generate='oct', size=256)
+                  now = time.time()
+                  claims = {"exp": now + 3600.5, "nbf": now - 60.25,
+                            "iat": now - 60.5}
+                  token = jwt.JWT(header={"alg": "HS256"}, claims=claims)
+                  token.make_signed_token(key)
+                  sertok = token.serialize()
+                  jwt.JWT(key=key, jwt=sertok, check_claims=claims)
+                  jwt.JWT(key=key, jwt=sertok)
+
+          '''
+          marker = "    def test_payload_claims_format(self):"
+          assert marker in s
+          s = s.replace(marker, test + marker, 1)
+          p.write_text(s)
+          PY
+          pip install -e . pytest flake8
+          python -m pytest -q jwcrypto/tests.py -k numeric
+          python -m flake8 --ignore=N802,N818 jwcrypto/tests.py
+          git config user.name "Muhammad Naseer"
+          git config user.email "khakermr@gmail.com"
+          git add jwcrypto/tests.py
+          git commit -m "Add fractional NumericDate claim tests" -m "Carry the additional tests from #421 on current main, where the functional fix already landed. The jwt.py change from #421 is not repeated." -m "Co-authored-by: Ofri Peretz <ofriperetzdev@gmail.com>" -m "Signed-off-by: Muhammad Naseer <khakermr@gmail.com>"
+          git push --force origin HEAD:tests/numericdate-float-additional
+          git push origin --delete tmp-coauthor-421-20270102
