@@ -3,6 +3,7 @@
 from __future__ import unicode_literals
 
 import copy
+import time
 import unittest
 from unittest import mock
 
@@ -2805,6 +2806,21 @@ class TestJWT(unittest.TestCase):
         token_inf.make_signed_token(key)
         sertok_inf = token_inf.serialize()
         jwt.JWT(key=key, jwt=sertok_inf)
+
+    def test_claim_numeric_date_float(self):
+        # RFC 7519 section 2: NumericDate may be a
+        # non-integer value
+        key = jwk.JWK(generate='oct', size=256)
+        now = time.time()
+        claims = {"exp": now + 3600.5,
+                  "nbf": now - 60.25,
+                  "iat": now - 60.5}
+        token = jwt.JWT(header={"alg": "HS256"},
+                        claims=claims)
+        token.make_signed_token(key)
+        sertok = token.serialize()
+        jwt.JWT(key=key, jwt=sertok, check_claims=claims)
+        jwt.JWT(key=key, jwt=sertok)
 
     def test_payload_claims_format(self):
         key = jwk.JWK(generate='oct', size=256)
