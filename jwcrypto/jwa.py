@@ -1,10 +1,13 @@
 # Copyright (C) 2016 JWCrypto Project Contributors - see LICENSE file
 
+from __future__ import annotations
+
 import os
 import struct
 import warnings
 from abc import ABCMeta, abstractmethod
 from binascii import hexlify, unhexlify
+from typing import Any, Dict, Optional, Union
 
 from cryptography.exceptions import InvalidSignature
 from cryptography.hazmat.backends import default_backend
@@ -75,37 +78,37 @@ class JWAAlgorithm(metaclass=ABCMeta):
 
     @property
     @abstractmethod
-    def name(self):
+    def name(self) -> str:
         """The algorithm Name"""
 
     @property
     @abstractmethod
-    def description(self):
+    def description(self) -> str:
         """A short description"""
 
     @property
     @abstractmethod
-    def keysize(self):
+    def keysize(self) -> int:
         """The algorithm key size"""
 
     @property
     @abstractmethod
-    def algorithm_usage_location(self):
+    def algorithm_usage_location(self) -> str:
         """One of 'alg', 'enc' or 'JWK'"""
 
     @property
     @abstractmethod
-    def algorithm_use(self):
+    def algorithm_use(self) -> str:
         """One of 'sig', 'kex', 'enc'"""
 
-    status = 'active'
+    status: str = 'active'
     """Algorithm status: 'active', 'deprecated', or 'prohibited'"""
 
-    deprecated_by = None
+    deprecated_by: Optional[str] = None
     """Replacement algorithm(s) for deprecated algorithms"""
 
     @property
-    def input_keysize(self):
+    def input_keysize(self) -> int:
         """The input key size"""
         try:
             return self.wrap_key_size
@@ -113,37 +116,37 @@ class JWAAlgorithm(metaclass=ABCMeta):
             return self.keysize
 
 
-def _bitsize(x):
+def _bitsize(x: Union[bytes, str]) -> int:
     return len(x) * 8
 
 
-def _inbytes(x):
+def _inbytes(x: int) -> int:
     return x // 8
 
 
-def _randombits(x):
+def _randombits(x: int) -> bytes:
     if x % 8 != 0:
         raise ValueError("length must be a multiple of 8")
     return os.urandom(_inbytes(x))
 
 
 # Note: the number of bits should be a multiple of 16
-def _encode_int(n, bits):
+def _encode_int(n: int, bits: int) -> bytes:
     e = '{:x}'.format(n)
     ilen = ((bits + 7) // 8) * 2  # number of bytes rounded up times 2 bytes
     return unhexlify(e.rjust(ilen, '0')[:ilen])
 
 
-def _decode_int(n):
+def _decode_int(n: bytes) -> int:
     return int(hexlify(n), 16)
 
 
 class _RawJWS:
 
-    def sign(self, key, payload):
+    def sign(self, key: Any, payload: bytes) -> bytes:
         raise NotImplementedError
 
-    def verify(self, key, payload, signature):
+    def verify(self, key: Any, payload: bytes, signature: bytes) -> None:
         raise NotImplementedError
 
 
@@ -163,12 +166,12 @@ class _RawHMAC(_RawJWS):
         h.update(payload)
         return h
 
-    def sign(self, key, payload):
+    def sign(self, key: Any, payload: bytes) -> bytes:
         skey = base64url_decode(key.get_op_key('sign'))
         h = self._hmac_setup(skey, payload)
         return h.finalize()
 
-    def verify(self, key, payload, signature):
+    def verify(self, key: Any, payload: bytes, signature: bytes) -> None:
         vkey = base64url_decode(key.get_op_key('verify'))
         h = self._hmac_setup(vkey, payload)
         h.verify(signature)
@@ -179,11 +182,11 @@ class _RawRSA(_RawJWS):
         self.padfn = padfn
         self.hashfn = hashfn
 
-    def sign(self, key, payload):
+    def sign(self, key: Any, payload: bytes) -> bytes:
         skey = key.get_op_key('sign')
         return skey.sign(payload, self.padfn, self.hashfn)
 
-    def verify(self, key, payload, signature):
+    def verify(self, key: Any, payload: bytes, signature: bytes) -> None:
         pkey = key.get_op_key('verify')
         pkey.verify(signature, payload, self.padfn, self.hashfn)
 
@@ -197,14 +200,14 @@ class _RawEC(_RawJWS):
     def curve(self):
         return self._curve
 
-    def sign(self, key, payload):
+    def sign(self, key: Any, payload: bytes) -> bytes:
         skey = key.get_op_key('sign', self._curve)
         size = skey.key_size
         signature = skey.sign(payload, ec.ECDSA(self.hashfn))
         r, s = ec_utils.decode_dss_signature(signature)
         return _encode_int(r, size) + _encode_int(s, size)
 
-    def verify(self, key, payload, signature):
+    def verify(self, key: Any, payload: bytes, signature: bytes) -> None:
         pkey = key.get_op_key('verify', self._curve)
         byte_length = (pkey.key_size + 7) // 8
         if len(signature) != byte_length * 2:
@@ -402,10 +405,13 @@ class _None(_RawNone, JWAAlgorithm):
 
 class _RawKeyMgmt:
 
-    def wrap(self, key, bitsize, cek, headers):
+    def wrap(self, key: Any, bitsize: int,
+             cek: Optional[bytes],
+             headers: Dict[str, Any]) -> Dict[str, Any]:
         raise NotImplementedError
 
-    def unwrap(self, key, bitsize, ek, headers):
+    def unwrap(self, key: Any, bitsize: int, ek: bytes,
+               headers: Dict[str, Any]) -> bytes:
         raise NotImplementedError
 
 
@@ -421,7 +427,9 @@ class _RSA(_RawKeyMgmt):
             raise InvalidJWEKeyType('RSA', key['kty'])
 
     # FIXME: get key size and ensure > 2048 bits
-    def wrap(self, key, bitsize, cek, headers):
+    def wrap(self, key: Any, bitsize: int,
+             cek: Optional[bytes],
+             headers: Dict[str, Any]) -> Dict[str, Any]:
         self._check_key(key)
         if not cek:
             cek = _randombits(bitsize)
@@ -429,7 +437,8 @@ class _RSA(_RawKeyMgmt):
         ek = rk.encrypt(cek, self.padfn)
         return {'cek': cek, 'ek': ek}
 
-    def unwrap(self, key, bitsize, ek, headers):
+    def unwrap(self, key: Any, bitsize: int, ek: bytes,
+               headers: Dict[str, Any]) -> bytes:
         self._check_key(key)
         rk = key.get_op_key('unwrapKey')
         cek = rk.decrypt(ek, self.padfn)
@@ -449,7 +458,8 @@ class _Rsa15(_RSA, JWAAlgorithm):
     def __init__(self):
         super(_Rsa15, self).__init__(padding.PKCS1v15())
 
-    def unwrap(self, key, bitsize, ek, headers):
+    def unwrap(self, key: Any, bitsize: int, ek: bytes,
+               headers: Dict[str, Any]) -> bytes:
         self._check_key(key)
         # Address MMA attack by implementing RFC 3218 - 2.3.2. Random Filling
         # provides a random cek that will cause the decryption engine to
@@ -512,7 +522,9 @@ class _AesKw(_RawKeyMgmt):
             raise InvalidJWEKeyLength(self.keysize, _bitsize(rk))
         return rk
 
-    def wrap(self, key, bitsize, cek, headers):
+    def wrap(self, key: Any, bitsize: int,
+             cek: Optional[bytes],
+             headers: Dict[str, Any]) -> Dict[str, Any]:
         rk = self._get_key(key, 'encrypt')
         if not cek:
             cek = _randombits(bitsize)
@@ -521,7 +533,8 @@ class _AesKw(_RawKeyMgmt):
 
         return {'cek': cek, 'ek': ek}
 
-    def unwrap(self, key, bitsize, ek, headers):
+    def unwrap(self, key: Any, bitsize: int, ek: bytes,
+               headers: Dict[str, Any]) -> bytes:
         rk = self._get_key(key, 'decrypt')
 
         cek = aes_key_unwrap(rk, ek, default_backend())
@@ -574,7 +587,9 @@ class _AesGcmKw(_RawKeyMgmt):
             raise InvalidJWEKeyLength(self.keysize, _bitsize(rk))
         return rk
 
-    def wrap(self, key, bitsize, cek, headers):
+    def wrap(self, key: Any, bitsize: int,
+             cek: Optional[bytes],
+             headers: Dict[str, Any]) -> Dict[str, Any]:
         rk = self._get_key(key, 'encrypt')
         if not cek:
             cek = _randombits(bitsize)
@@ -1357,7 +1372,8 @@ class JWA:
     }
 
     @classmethod
-    def instantiate_alg(cls, name, use=None):
+    def instantiate_alg(cls, name: str,
+                        use: Optional[str] = None) -> JWAAlgorithm:
         alg = cls.algorithms_registry[name]
         if use is not None and alg.algorithm_use != use:
             raise KeyError
@@ -1372,7 +1388,7 @@ class JWA:
         return alg()
 
     @classmethod
-    def signing_alg(cls, name):
+    def signing_alg(cls, name: str) -> JWAAlgorithm:
         try:
             return cls.instantiate_alg(name, use='sig')
         except KeyError:
@@ -1380,7 +1396,7 @@ class JWA:
                                       ' name' % name) from None
 
     @classmethod
-    def keymgmt_alg(cls, name):
+    def keymgmt_alg(cls, name: str) -> JWAAlgorithm:
         try:
             return cls.instantiate_alg(name, use='kex')
         except KeyError:
@@ -1388,7 +1404,7 @@ class JWA:
                                       ' algorithm name' % name) from None
 
     @classmethod
-    def encryption_alg(cls, name):
+    def encryption_alg(cls, name: str) -> JWAAlgorithm:
         try:
             return cls.instantiate_alg(name, use='enc')
         except KeyError:
