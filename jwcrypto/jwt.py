@@ -461,6 +461,9 @@ class JWT:
         if not isinstance(value, (int, float)):
             raise JWTInvalidClaimFormat(
                 "Claim %s is not a number" % (name, ))
+        if isinstance(value, float) and value != value:
+            raise JWTInvalidClaimFormat(
+                "Claim %s is not a number" % (name, ))
 
     def _check_exp(self, value, limit, leeway):
         if value < limit - leeway:

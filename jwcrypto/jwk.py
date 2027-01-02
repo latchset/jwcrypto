@@ -575,6 +575,13 @@ class JWK(dict):
             raise InvalidJWKType('Curve Requested is of type "%s", but '
                                  'key curve is of type "%s"' % (ctype, kty))
 
+        if ctype == 'EC' and cname in _OKP_CURVES_TABLE:
+            raise InvalidJWKValue('Curve "%s" is not an EC curve'
+                                  % cname)
+        if ctype == 'OKP' and cname not in _OKP_CURVES_TABLE:
+            raise InvalidJWKValue('Curve "%s" is not an OKP curve'
+                                  % cname)
+
         # Return a curve object
         if cname == 'P-256':
             return ec.SECP256R1()
@@ -833,7 +840,7 @@ class JWK(dict):
         if newkey.get('kty') == 'EC' and 'd' in newkey:
             if 'x' not in newkey or 'y' not in newkey:
                 raise InvalidJWKValue('Missing EC public key')
-            curve = self._get_curve_by_name(newkey.get('crv'))
+            curve = self._get_curve_by_name(newkey.get('crv'), 'EC')
             try:
                 derived = ec.derive_private_key(
                     self._decode_int(newkey['d']), curve)

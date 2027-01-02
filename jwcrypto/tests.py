@@ -494,6 +494,21 @@ class TestJWK(unittest.TestCase):
             key = jwk.JWK.generate(kty='OKP', crv=crv)
             self.assertEqual(key['crv'], crv)
 
+    def test_generate_cross_type_curve(self):
+        for crv in ('Ed25519', 'Ed448', 'X25519', 'X448'):
+            with self.assertRaises(jwk.InvalidJWKValue):
+                jwk.JWK.generate(kty='EC', crv=crv)
+        for crv in ('P-256', 'P-384', 'P-521', 'secp256k1',
+                    'BP-256', 'BP-384', 'BP-512'):
+            with self.assertRaises(jwk.InvalidJWKValue):
+                jwk.JWK.generate(kty='OKP', crv=crv)
+
+        key = jwk.JWK.generate(kty='EC', crv='P-256')
+        exported = key.export(as_dict=True)
+        exported['crv'] = 'Ed25519'
+        with self.assertRaises(jwk.InvalidJWKValue):
+            jwk.JWK(**exported)
+
     def test_import_pyca_keys(self):
         rsa1 = rsa.generate_private_key(65537, 1024, default_backend())
         krsa1 = jwk.JWK.from_pyca(rsa1)
@@ -2735,6 +2750,21 @@ class TestJWT(unittest.TestCase):
         self.assertRaises(jwt.JWTExpired, jwt.JWT, key=key,
                           jwt=sertok, check_claims={"exp": float('inf')})
 
+    def test_claim_nan_rejected(self):
+        key = jwk.JWK(generate='oct', size=256)
+        token = jwt.JWT(header={"alg": "HS256"}, claims={"exp": 1300819380})
+        token.make_signed_token(key)
+        sertok = token.serialize()
+        for name in ['exp', 'nbf', 'iat']:
+            self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,
+                              jwt=sertok, check_claims={name: float('nan')})
+        for name in ['exp', 'nbf', 'iat']:
+            token = jwt.JWT(header={"alg": "HS256"},
+                            claims={name: float('nan')})
+            token.make_signed_token(key)
+            self.assertRaises(jwt.JWTInvalidClaimFormat, jwt.JWT, key=key,
+                              jwt=token.serialize())
+
     def test_claim_float_payload(self):
         claims = {
             "exp": 1300819380.5,
@@ -3471,6 +3501,41 @@ class TestUnencodedPayload(unittest.TestCase):
             s.add_signature(jwk.JWK(**SymmetricKeys['keys'][1]),
                             protected=rfc7797_u_header)
 
+    def test_deserialize_mixed_b64_signatures(self):
+        key = jwk.JWK(**SymmetricKeys['keys'][1])
+
+        def signature(protected):
+            s = jws.JWS(b'hello')
+            s.add_signature(key, protected=protected)
+            token = json_decode(s.serialize())
+            return {'protected': token['protected'],
+                    'signature': token['signature']}
+
+        encoded = signature(rfc7797_e_header)
+        explicit = signature('{"alg":"HS256","b64":true,'
+                             '"crit":["b64"]}')
+        unencoded = signature(rfc7797_u_header)
+        payload = base64url_encode(b'hello')
+
+        # An absent "b64" header and an explicit "b64": true both
+        # mean the payload is encoded, in either order.
+        for signatures in ([encoded, explicit], [explicit, encoded]):
+            token = json_encode({'payload': payload,
+                                 'signatures': signatures})
+            check = jws.JWS()
+            check.deserialize(token, key)
+            self.assertTrue(check.is_valid)
+            self.assertEqual(check.payload, b'hello')
+
+        # Mixing encoded and unencoded payload signatures is
+        # rejected in either order.
+        for signatures in ([encoded, unencoded],
+                           [unencoded, encoded]):
+            token = json_encode({'payload': payload,
+                                 'signatures': signatures})
+            with self.assertRaises(jws.InvalidJWSObject):
+                jws.JWS().deserialize(token)
+
 
 class TestOverloadedOperators(unittest.TestCase):
 
@@ -3791,6 +3856,19 @@ class TestCommonHeaderFunctions(unittest.TestCase):
             check_crit(
                 {'crit': ['c2'], 'c2': 'val'},
                 {'crit': ['c2'], 'c2': 'val'},
+                registry=reg)
+        # Duplicate crit header
+        with self.assertRaises(InvalidJWSEHeader):
+            check_crit(
+                {'crit': ['c1', 'c1'], 'c1': 'val'},
+                {'crit': ['c1', 'c1'], 'c1': 'val'},
+                registry=reg)
+
+        # Self-referential crit header
+        with self.assertRaises(InvalidJWSEHeader):
+            check_crit(
+                {'crit': ['crit']},
+                {'crit': ['crit']},
                 registry=reg)
 
         # Valid crit
